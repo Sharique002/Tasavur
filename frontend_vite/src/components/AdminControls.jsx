@@ -1,9 +1,15 @@
 import { useState } from 'react';
 import toast from 'react-hot-toast';
-import api from '../services/api';
+import { startupAPI, handleAPIError } from '../services/api';
+import {
+  CheckCircleIcon,
+  RocketLaunchIcon,
+  XCircleIcon,
+  ExclamationCircleIcon
+} from '@heroicons/react/24/outline';
 
 /**
- * AdminControls Component
+ * AdminControls Component - Staking AI Styled
  * Bulk action controls for admin users
  */
 const AdminControls = ({
@@ -18,10 +24,10 @@ const AdminControls = ({
   const [pendingAction, setPendingAction] = useState(null);
 
   const actions = [
-    { id: 'approve', label: 'Approve', icon: '✅', color: 'green' },
-    { id: 'activate', label: 'Activate', icon: '🚀', color: 'blue' },
-    { id: 'reject', label: 'Reject', icon: '❌', color: 'red' },
-    { id: 'flag', label: 'Flag for Review', icon: '🚩', color: 'yellow' },
+    { id: 'approve', label: 'Approve', icon: CheckCircleIcon, color: 'text-green-500', bgColor: 'bg-green-500/10', borderColor: 'border-green-500/20' },
+    { id: 'activate', label: 'Activate', icon: RocketLaunchIcon, color: 'text-[#ff7e20]', bgColor: 'bg-[#ff7e20]/10', borderColor: 'border-[#ff7e20]/20' },
+    { id: 'reject', label: 'Reject', icon: XCircleIcon, color: 'text-red-500', bgColor: 'bg-red-500/10', borderColor: 'border-red-500/20' },
+    { id: 'flag', label: 'Flag', icon: ExclamationCircleIcon, color: 'text-yellow-500', bgColor: 'bg-yellow-500/10', borderColor: 'border-yellow-500/20' },
   ];
 
   const handleAction = (actionId) => {
@@ -34,7 +40,7 @@ const AdminControls = ({
 
     setLoading(true);
     try {
-      const response = await api.put('/dashboard/bulk-action', {
+      const response = await startupAPI.bulkAction({
         action: pendingAction,
         startupIds: selectedStartups,
       });
@@ -44,9 +50,7 @@ const AdminControls = ({
       setShowConfirm(false);
       setPendingAction(null);
     } catch (error) {
-      const errorMsg = error.response?.data?.message || 'Bulk action failed';
-      toast.error(errorMsg);
-      console.error('Bulk action error:', error);
+      toast.error(handleAPIError(error));
     } finally {
       setLoading(false);
     }
@@ -59,69 +63,60 @@ const AdminControls = ({
 
   return (
     <>
-      <div className="bg-primary-50 border border-primary-200 rounded-lg p-4 mb-6">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center space-x-4">
-            <button
-              onClick={onSelectAll}
-              className="text-sm font-medium text-primary-700 hover:text-primary-800"
-            >
-              {allSelected ? '☑️ Deselect All' : '☐ Select All'}
-            </button>
-            <span className="text-sm font-medium text-primary-900">
-              {selectedCount} startup{selectedCount !== 1 ? 's' : ''} selected
-            </span>
+      <div className="bg-[#141414] border border-white/5 p-4 rounded-xl flex items-center justify-between shadow-2xl">
+        <div className="flex items-center gap-6">
+          <div className="flex items-center gap-2">
+            <input
+              type="checkbox"
+              checked={allSelected}
+              onChange={onSelectAll}
+              className="w-4 h-4 rounded border-white/10 bg-transparent text-[#ff7e20] focus:ring-[#ff7e20] cursor-pointer"
+            />
+            <span className="text-[10px] uppercase tracking-widest font-black text-white/40">Select All</span>
           </div>
+          <div className="h-4 w-px bg-white/5"></div>
+          <span className="text-[10px] uppercase tracking-widest font-black text-[#ff7e20]">
+            {selectedCount} Selected
+          </span>
+        </div>
 
-          <div className="flex items-center space-x-2">
-            {actions.map((action) => (
-              <button
-                key={action.id}
-                onClick={() => handleAction(action.id)}
-                disabled={loading}
-                className={`px-4 py-2 text-sm font-medium text-white rounded-lg transition disabled:opacity-50 ${
-                  action.color === 'green'
-                    ? 'bg-green-600 hover:bg-green-700'
-                    : action.color === 'blue'
-                    ? 'bg-blue-600 hover:bg-blue-700'
-                    : action.color === 'red'
-                    ? 'bg-red-600 hover:bg-red-700'
-                    : 'bg-yellow-600 hover:bg-yellow-700'
-                }`}
-              >
-                {action.icon} {action.label}
-              </button>
-            ))}
-          </div>
+        <div className="flex items-center gap-2">
+          {actions.map((action) => (
+            <button
+              key={action.id}
+              onClick={() => handleAction(action.id)}
+              disabled={loading}
+              className={`flex items-center gap-2 px-4 py-2 rounded-lg border text-[10px] font-black uppercase tracking-widest transition-all ${action.bgColor} ${action.color} ${action.borderColor} hover:bg-opacity-20`}
+            >
+              <action.icon className="w-4 h-4" />
+              {action.label}
+            </button>
+          ))}
         </div>
       </div>
 
       {/* Confirmation Modal */}
       {showConfirm && (
-        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-lg p-6 max-w-md w-full mx-4">
-            <h3 className="text-xl font-bold text-gray-900 mb-4">
-              Confirm Bulk Action
+        <div className="fixed inset-0 bg-black/80 backdrop-blur-sm flex items-center justify-center z-[100] animate-in fade-in duration-300">
+          <div className="bg-[#141414] border border-white/5 rounded-2xl p-8 max-w-sm w-full mx-4 shadow-2xl animate-in zoom-in-95 duration-300">
+            <h3 className="text-sm font-black text-white uppercase tracking-widest mb-2">
+              Confirm Action
             </h3>
-            <p className="text-gray-600 mb-6">
-              Are you sure you want to{' '}
-              <strong>
-                {actions.find((a) => a.id === pendingAction)?.label.toLowerCase()}
-              </strong>{' '}
-              {selectedCount} startup{selectedCount !== 1 ? 's' : ''}?
+            <p className="text-xs text-white/40 mb-8 leading-relaxed">
+              Are you sure you want to <span className="text-white font-bold">{pendingAction}</span> {selectedCount} selected venture{selectedCount !== 1 ? 's' : ''}? This action may be irreversible.
             </p>
-            <div className="flex justify-end space-x-3">
+            <div className="grid grid-cols-2 gap-3">
               <button
                 onClick={cancelAction}
                 disabled={loading}
-                className="px-4 py-2 text-sm font-medium text-gray-700 bg-gray-100 rounded-lg hover:bg-gray-200 disabled:opacity-50"
+                className="px-4 py-3 text-[10px] uppercase tracking-widest font-black text-white/40 hover:text-white transition-all border border-white/5 rounded-lg"
               >
                 Cancel
               </button>
               <button
                 onClick={confirmAction}
                 disabled={loading}
-                className="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 disabled:opacity-50"
+                className="admin-btn-orange py-3 text-[10px] uppercase tracking-widest"
               >
                 {loading ? 'Processing...' : 'Confirm'}
               </button>
