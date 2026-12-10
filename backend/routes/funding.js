@@ -74,7 +74,7 @@ router.post(
       // Check if user is admin or founder of this startup
       const isAdmin = req.user.role === 'admin';
       const isFounder = startup.founders?.some(f => f.email === req.user.email) || 
-                        startup.user?.toString() === req.user._id.toString();
+                        startup.founder?.toString() === req.user._id.toString();
 
       if (!isAdmin && !isFounder) {
         return res.status(403).json({
@@ -91,6 +91,7 @@ router.post(
         amountRequested,
         currency: currency || 'USD',
         purpose,
+        usp: req.body.usp || {},
         useOfFunds: useOfFunds || { breakdown: [], totalAllocated: 0 },
         currentMetrics: currentMetrics || {},
         milestones: milestones || [],
@@ -135,7 +136,14 @@ router.get(
       let filter = {};
 
       // Admins see all, others see only their own
-      if (req.user.role !== 'admin') {
+      // Role-based filtering
+      if (req.user.role === 'investor') {
+        // Investors see submitted applications or ones assigned to them
+        filter.$or = [
+          { status: { $in: ['Submitted', 'Under Review'] } },
+          { assignedInvestor: req.user._id },
+        ];
+      } else if (req.user.role !== 'admin') {
         filter.applicant = req.user._id;
       }
 
@@ -147,8 +155,9 @@ router.get(
 
       const [applications, total] = await Promise.all([
         FundingApplication.find(filter)
-          .populate('startup', 'name domain stage')
-          .populate('applicant', 'name email')
+          .populate('startup', 'name domain stage shortDesc logo')
+          .populate('applicant', 'name email avatar')
+          .populate('assignedInvestor', 'name email avatar')
           .sort({ createdAt: -1 })
           .skip(skip)
           .limit(parseInt(limit))
@@ -185,8 +194,9 @@ router.get(
   async (req, res) => {
     try {
       const application = await FundingApplication.findById(req.params.id)
-        .populate('startup', 'name domain stage shortDesc founders contact kpis')
-        .populate('applicant', 'name email')
+        .populate('startup', 'name domain stage shortDesc founders contact kpis logo')
+        .populate('applicant', 'name email avatar')
+        .populate('assignedInvestor', 'name email avatar')
         .populate('reviews.reviewer', 'name email');
 
       if (!application) {
@@ -199,8 +209,10 @@ router.get(
       // Check access
       const isAdmin = req.user.role === 'admin';
       const isOwner = application.applicant._id.toString() === req.user._id.toString();
+      const isInvestor = req.user.role === 'investor';
+      const isAssignedInvestor = application.assignedInvestor?._id?.toString() === req.user._id.toString();
 
-      if (!isAdmin && !isOwner) {
+      if (!isAdmin && !isOwner && !isInvestor) {
         return res.status(403).json({
           success: false,
           message: 'Not authorized to view this application',
@@ -256,7 +268,7 @@ router.put(
         });
       }
 
-      const allowedUpdates = ['roundType', 'amountRequested', 'currency', 'purpose', 'useOfFunds', 'currentMetrics', 'milestones', 'timeline'];
+      const allowedUpdates = ['roundType', 'amountRequested', 'currency', 'purpose', 'usp', 'useOfFunds', 'currentMetrics', 'milestones', 'timeline'];
       
       allowedUpdates.forEach(field => {
         if (req.body[field] !== undefined) {
@@ -392,6 +404,133 @@ router.post(
       res.status(500).json({
         success: false,
         message: 'Error withdrawing funding application',
+      });
+    }
+  }
+);
+
+/**
+ * @route   PUT /api/funding/applications/:id/investor-review
+ * @desc    Investor updates their interest level and notes
+ * @access  Protected (investor only)
+ */
+router.put(
+  '/applications/:id/investor-review',
+  protect,
+  async (req, res) => {
+    try {
+      if (req.user.role !== 'investor' && req.user.role !== 'admin') {
+        return res.status(403).json({
+          success: false,
+          message: 'Only investors can review applications',
+        });
+      }
+
+      const application = await FundingApplication.findById(req.params.id);
+
+      if (!application) {
+        return res.status(404).json({
+          success: false,
+          message: 'Funding application not found',
+        });
+      }
+
+      // Update investor fields
+      if (req.body.interestLevel) {
+        application.investorInterestLevel = req.body.interestLevel;
+      }
+      if (req.body.notes !== undefined) {
+        application.investorNotes = req.body.notes;
+      }
+      
+      // Assign this investor if not already assigned
+      if (!application.assignedInvestor) {
+        application.assignedInvestor = req.user._id;
+      }
+
+      // Update status to Under Review if currently Submitted
+      if (application.status === 'Submitted') {
+        application.status = 'Under Review';
+        application.reviewStartedAt = new Date();
+      }
+
+      await application.save();
+      await application.populate([
+        { path: 'startup', select: 'name domain stage' },
+        { path: 'applicant', select: 'name email' },
+        { path: 'assignedInvestor', select: 'name email' },
+      ]);
+
+      res.json({
+        success: true,
+        message: 'Review updated successfully',
+        data: application,
+      });
+
+    } catch (error) {
+      console.error('Investor review error:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Error updating review',
+      });
+    }
+  }
+);
+
+/**
+ * @route   GET /api/funding/investor-applications
+ * @desc    Get applications for investors to review
+ * @access  Protected (investor only)
+ */
+router.get(
+  '/investor-applications',
+  protect,
+  async (req, res) => {
+    try {
+      if (req.user.role !== 'investor' && req.user.role !== 'admin') {
+        return res.status(403).json({
+          success: false,
+          message: 'Only investors can access this endpoint',
+        });
+      }
+
+      const { page = 1, limit = 10, status, roundType, interestLevel } = req.query;
+
+      let filter = {
+        status: { $in: ['Submitted', 'Under Review', 'Approved'] },
+      };
+
+      if (status) filter.status = status;
+      if (roundType) filter.roundType = roundType;
+      if (interestLevel) filter.investorInterestLevel = interestLevel;
+
+      const skip = (parseInt(page) - 1) * parseInt(limit);
+
+      const [applications, total] = await Promise.all([
+        FundingApplication.find(filter)
+          .populate('startup', 'name domain stage shortDesc logo')
+          .populate('applicant', 'name email avatar')
+          .populate('assignedInvestor', 'name email')
+          .sort({ createdAt: -1 })
+          .skip(skip)
+          .limit(parseInt(limit))
+          .lean(),
+        FundingApplication.countDocuments(filter),
+      ]);
+
+      res.json({
+        success: true,
+        count: total,
+        totalPages: Math.ceil(total / limit),
+        currentPage: parseInt(page),
+        data: applications,
+      });
+
+    } catch (error) {
+      console.error('Get investor applications error:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Error fetching applications',
       });
     }
   }

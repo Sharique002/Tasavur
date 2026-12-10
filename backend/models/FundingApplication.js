@@ -64,6 +64,52 @@ const fundingApplicationSchema = new mongoose.Schema(
       maxlength: [2000, 'Purpose cannot exceed 2000 characters'],
     },
 
+    // Unique Selling Proposition - pitch to investors
+    usp: {
+      headline: {
+        type: String,
+        trim: true,
+        maxlength: [200, 'USP headline cannot exceed 200 characters'],
+      },
+      description: {
+        type: String,
+        trim: true,
+        maxlength: [1000, 'USP description cannot exceed 1000 characters'],
+      },
+      keyPoints: [{
+        type: String,
+        trim: true,
+        maxlength: 200,
+      }],
+      competitiveAdvantage: {
+        type: String,
+        trim: true,
+        maxlength: [500, 'Competitive advantage cannot exceed 500 characters'],
+      },
+      targetMarket: {
+        type: String,
+        trim: true,
+        maxlength: [300, 'Target market cannot exceed 300 characters'],
+      },
+    },
+
+    // Assigned investor
+    assignedInvestor: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: 'User',
+    },
+
+    investorNotes: {
+      type: String,
+      maxlength: 2000,
+    },
+
+    investorInterestLevel: {
+      type: String,
+      enum: ['Not Reviewed', 'Low', 'Medium', 'High', 'Very High'],
+      default: 'Not Reviewed',
+    },
+
     // Use of funds breakdown
     useOfFunds: {
       breakdown: [{
