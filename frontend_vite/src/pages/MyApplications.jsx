@@ -85,9 +85,9 @@ const MyApplications = () => {
   });
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a]">
+    <div className="min-h-screen bg-gradient-to-br from-[#1a1225] via-[#231a30] to-[#1a1225]">
       {/* Header */}
-      <header className="sticky top-0 z-40 bg-black/80 backdrop-blur-xl border-b border-white/10">
+      <header className="sticky top-0 z-40 bg-[#1a1225]/80 backdrop-blur-xl border-b border-[#DAC2E2]/8">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex justify-between items-center">
             <Link to="/dashboard" className="flex items-center space-x-3 group">
@@ -122,7 +122,7 @@ const MyApplications = () => {
               Track and manage your funding applications
             </p>
           </div>
-          <Link to="/dashboard" className="btn btn-primary">
+          <Link to="/funding-application" className="btn btn-primary">
             + New Application
           </Link>
         </div>
@@ -133,11 +133,10 @@ const MyApplications = () => {
             <button
               key={status}
               onClick={() => setFilter(status)}
-              className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${
-                filter === status
-                  ? 'bg-gradient-to-r from-orange-500 to-pink-500 text-white'
-                  : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white'
-              }`}
+              className={`px-4 py-2 rounded-full text-sm font-medium transition-all ${filter === status
+                ? 'bg-gradient-to-r from-[#C4A8D4] to-[#A88BC0] text-white'
+                : 'bg-white/5 text-gray-400 hover:bg-white/10 hover:text-white'
+                }`}
             >
               {status === 'all' ? 'All' : status}
               {status !== 'all' && (
@@ -152,7 +151,7 @@ const MyApplications = () => {
         {/* Applications List */}
         {loading ? (
           <div className="flex justify-center items-center py-20">
-            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-orange-500"></div>
+            <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-[#C4A8D4]"></div>
           </div>
         ) : filteredApplications.length === 0 ? (
           <div className="text-center py-20">
@@ -163,7 +162,7 @@ const MyApplications = () => {
                 ? "You haven't submitted any funding applications yet."
                 : `No applications with status "${filter}".`}
             </p>
-            <Link to="/dashboard" className="btn btn-primary">
+            <Link to="/funding-application" className="btn btn-primary">
               Apply for Funding
             </Link>
           </div>
@@ -172,7 +171,7 @@ const MyApplications = () => {
             {filteredApplications.map((app) => (
               <div
                 key={app._id}
-                className="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-6 hover:border-orange-500/30 transition-all"
+                className="bg-white/5 backdrop-blur-xl rounded-2xl border border-white/10 p-6 hover:border-[#DAC2E2]/30 transition-all"
               >
                 <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
                   {/* Left side */}
@@ -222,7 +221,7 @@ const MyApplications = () => {
                         </div>
                       </div>
                     )}
-                    
+
                     {app.status === 'Draft' && (
                       <button
                         onClick={() => navigate('/funding', { state: { startup: app.startup, applicationId: app._id } })}
@@ -231,7 +230,7 @@ const MyApplications = () => {
                         Edit
                       </button>
                     )}
-                    
+
                     {['Draft', 'Submitted', 'Under Review'].includes(app.status) && (
                       <button
                         onClick={() => handleWithdraw(app._id)}
@@ -251,11 +250,47 @@ const MyApplications = () => {
                       <span>Estimated: 5-7 business days</span>
                     </div>
                     <div className="h-2 bg-white/10 rounded-full overflow-hidden">
-                      <div 
-                        className="h-full bg-gradient-to-r from-yellow-500 to-orange-500 rounded-full animate-pulse"
+                      <div
+                        className="h-full bg-gradient-to-r from-[#C4A8D4] to-[#DAC2E2] rounded-full animate-pulse"
                         style={{ width: '60%' }}
                       />
                     </div>
+                  </div>
+                )}
+
+                {/* Investor Info */}
+                {app.assignedInvestor && (
+                  <div className="mt-4 pt-4 border-t border-white/10">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-full flex items-center justify-center">
+                          <span className="text-white text-sm font-bold">
+                            {app.assignedInvestor.name?.charAt(0) || 'I'}
+                          </span>
+                        </div>
+                        <div>
+                          <p className="text-white text-sm font-medium">Reviewed by: {app.assignedInvestor.name}</p>
+                          <p className="text-gray-400 text-xs">{app.assignedInvestor.email}</p>
+                        </div>
+                      </div>
+                      {app.investorInterestLevel && app.investorInterestLevel !== 'Not Reviewed' && (
+                        <div className={`px-3 py-1 rounded-full text-xs font-medium ${app.investorInterestLevel === 'Very High' ? 'bg-green-500/20 text-green-400' :
+                          app.investorInterestLevel === 'High' ? 'bg-emerald-500/20 text-emerald-400' :
+                            app.investorInterestLevel === 'Medium' ? 'bg-yellow-500/20 text-yellow-400' :
+                              'bg-gray-500/20 text-gray-400'
+                          }`}>
+                          Interest: {app.investorInterestLevel}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+
+                {/* USP Preview for user */}
+                {app.usp?.headline && (
+                  <div className="mt-4 pt-4 border-t border-white/10">
+                    <p className="text-xs text-gray-400 mb-1">Your USP Pitch:</p>
+                    <p className="text-white text-sm font-medium">{app.usp.headline}</p>
                   </div>
                 )}
               </div>
@@ -283,7 +318,7 @@ const MyApplications = () => {
               <div className="text-sm text-gray-400">Pending</div>
             </div>
             <div className="bg-white/5 rounded-xl p-4 text-center">
-              <div className="text-2xl font-bold text-orange-400">
+              <div className="text-2xl font-bold text-[#DAC2E2]">
                 {formatCurrency(
                   applications.reduce((sum, a) => sum + (a.amountRequested || 0), 0),
                   'USD'
