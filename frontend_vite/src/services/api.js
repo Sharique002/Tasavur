@@ -109,6 +109,7 @@ api.interceptors.response.use(
 export const authAPI = {
   register: (data) => api.post('/auth/register', data),
   login: (data) => api.post('/auth/login', data),
+  googleAuth: (data) => api.post('/auth/google', data),
   logout: () => api.post('/auth/logout'),
   refresh: () => api.post('/auth/refresh'),
   getProfile: () => api.get('/auth/me'),
@@ -131,7 +132,7 @@ export const startupAPI = {
       : {};
     return api.post('/startups', formData, config);
   },
-  getAll: (params) => api.get('/startups', { params }),
+  getStartups: (params) => api.get('/startups', { params }),
   getById: (id) => api.get(`/startups/${id}`),
   update: (id, formData) => {
     const config = formData instanceof FormData
@@ -140,7 +141,8 @@ export const startupAPI = {
     return api.put(`/startups/${id}`, formData, config);
   },
   delete: (id) => api.delete(`/startups/${id}`),
-  updateStatus: (id, data) => api.put(`/startups/${id}/status`, data),
+  updateStatus: (id, status) => api.put(`/startups/${id}/status`, { status }),
+  bulkAction: (data) => api.put('/dashboard/bulk-action', data),
 };
 
 // =============================================================================
@@ -169,6 +171,10 @@ export const mentorshipAPI = {
   scheduleSession: (id, data) => api.post(`/mentorship/requests/${id}/schedule`, data),
   submitFeedback: (id, data) => api.post(`/mentorship/requests/${id}/feedback`, data),
   cancelRequest: (id, reason) => api.post(`/mentorship/requests/${id}/cancel`, { reason }),
+
+  // AI Features
+  getAIInsights: (id) => api.get(`/mentorship/requests/${id}/ai-insights`),
+  aiRematch: (data) => api.post('/mentorship/ai-rematch', data),
 };
 
 // =============================================================================
@@ -225,6 +231,9 @@ export const fundingAPI = {
   addReviewer: (id, reviewerId) => api.post(`/funding/applications/${id}/reviewers`, { reviewerId }),
   submitReview: (id, data) => api.post(`/funding/applications/${id}/review`, data),
   getStatistics: (params) => api.get('/funding/statistics', { params }),
+  // Investor endpoints
+  getInvestorApplications: (params) => api.get('/funding/investor-applications', { params }),
+  investorReview: (id, data) => api.put(`/funding/applications/${id}/investor-review`, data),
 };
 
 // =============================================================================
@@ -237,6 +246,9 @@ export const adminAPI = {
   updateUser: (id, data) => api.put(`/admin/users/${id}`, data),
   deleteUser: (id) => api.delete(`/admin/users/${id}`),
   getSystemStats: () => api.get('/admin/stats'),
+  getGrowthChart: (months = 6) => api.get('/admin/growth-chart', { params: { months } }),
+  getAuditLogs: (params) => api.get('/admin/audit-logs', { params }),
+  exportData: (type = 'all') => api.get('/admin/export', { params: { type } }),
 };
 
 // =============================================================================

@@ -112,6 +112,37 @@ const useAuthStore = create(
       },
 
       /**
+       * Login with Google credential
+       * @param {string} credential - Google ID token
+       * @returns {Promise<Object>} Result with success status
+       */
+      googleLogin: async (credential) => {
+        set({ loading: true, error: null });
+
+        try {
+          const response = await authAPI.googleAuth({ credential });
+          const { token, user } = response.data;
+
+          localStorage.setItem('token', token);
+          localStorage.setItem('user', JSON.stringify(user));
+
+          set({
+            user,
+            token,
+            isAuthenticated: true,
+            loading: false,
+            error: null,
+          });
+
+          return { success: true, user };
+        } catch (error) {
+          const errorMsg = handleAPIError(error);
+          set({ error: errorMsg, loading: false });
+          return { success: false, error: errorMsg };
+        }
+      },
+
+      /**
        * Logout current user
        */
       logout: async () => {

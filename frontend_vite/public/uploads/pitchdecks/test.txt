@@ -1,0 +1,2 @@
+This is a placeholder for the pitch deck directory.
+You can now access files in this folder at http://localhost:5173/uploads/pitchdecks/<filename>
