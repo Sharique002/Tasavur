@@ -75,21 +75,30 @@ const Dashboard = () => {
         ...filters,
       };
 
-      // For founders, only fetch their own startups
-      if (isFounder && user?._id) {
-        params.founder = user._id;
+      // For non-admin users, only fetch their own startups
+      const userId = user?.id || user?._id;
+      if (!isAdmin && userId) {
+        params.founder = userId;
       }
 
       Object.keys(params).forEach((key) => {
         if (!params[key]) delete params[key];
       });
 
-      const response = await startupAPI.getAll(params);
-      const fetchedStartups = response.data.data;
+      const response = await startupAPI.getStartups(params);
+      let fetchedStartups = response.data.data;
 
       if (isAdmin) {
         setStartups(fetchedStartups);
       } else {
+        // Client-side filter as additional safety measure
+        fetchedStartups = fetchedStartups.filter(
+          s => s.founder === userId ||
+            s.founder?._id === userId ||
+            String(s.founder) === String(userId) ||
+            String(s.founder?._id) === String(userId) ||
+            s.founders?.some(f => f.email === user?.email)
+        );
         setMyStartups(fetchedStartups);
       }
 
@@ -181,7 +190,7 @@ const Dashboard = () => {
             title="My Startups"
             value={userStats.totalStartups}
             icon="🚀"
-            gradient="from-blue-500/20 to-blue-500/5"
+            gradient="from-[#C4A8D4]/20 to-[#C4A8D4]/5"
           />
           <StatCard
             title="Active"
@@ -193,31 +202,31 @@ const Dashboard = () => {
             title="Pending"
             value={userStats.pendingStartups}
             icon="⏳"
-            gradient="from-yellow-500/20 to-yellow-500/5"
+            gradient="from-[#DAC2E2]/20 to-[#DAC2E2]/5"
           />
           <StatCard
             title="Total Revenue"
             value={`$${(userStats.totalRevenue / 1000).toFixed(0)}k`}
             icon="💰"
-            gradient="from-emerald-500/20 to-emerald-500/5"
+            gradient="from-[#DAC2E2]/20 to-[#DAC2E2]/5"
           />
           <StatCard
             title="Total Users"
             value={userStats.totalUsers.toLocaleString()}
             icon="👥"
-            gradient="from-purple-500/20 to-purple-500/5"
+            gradient="from-[#A88BC0]/20 to-[#A88BC0]/5"
           />
           <StatCard
             title="Funding Raised"
             value={`$${(userStats.totalFunding / 1000).toFixed(0)}k`}
             icon="📈"
-            gradient="from-pink-500/20 to-pink-500/5"
+            gradient="from-[#DAC2E2]/20 to-[#DAC2E2]/5"
           />
         </div>
       </div>
 
       {/* Quick Actions */}
-      <div className="mb-8 bg-white/5 rounded-2xl p-6 border border-white/10">
+      <div className="mb-8 bg-[#DAC2E2]/5 rounded-2xl p-6 border border-[#DAC2E2]/10">
         <h3 className="text-lg font-semibold text-white mb-4">🎯 Quick Actions</h3>
         <div className="flex flex-wrap gap-4">
           <button
@@ -255,8 +264,8 @@ const Dashboard = () => {
 
       {/* Empty State for Founders */}
       {!loading && myStartups.length === 0 && (
-        <div className="text-center py-20 bg-white/5 rounded-2xl border border-white/10">
-          <div className="w-24 h-24 mx-auto mb-6 rounded-full bg-white/10 flex items-center justify-center">
+        <div className="text-center py-20 bg-[#DAC2E2]/5 rounded-2xl border border-[#DAC2E2]/10">
+          <div className="w-24 h-24 mx-auto mb-6 rounded-full bg-[#DAC2E2]/10 flex items-center justify-center">
             <span className="text-5xl">🚀</span>
           </div>
           <h3 className="text-2xl font-semibold text-white mb-3">
@@ -376,7 +385,7 @@ const Dashboard = () => {
       {/* Empty State for Admin */}
       {!loading && startups.length === 0 && (
         <div className="text-center py-32">
-          <div className="w-24 h-24 mx-auto mb-6 rounded-full bg-white/5 flex items-center justify-center">
+          <div className="w-24 h-24 mx-auto mb-6 rounded-full bg-[#DAC2E2]/5 flex items-center justify-center">
             <span className="text-5xl">🔍</span>
           </div>
           <h3 className="text-2xl font-semibold text-white mb-3">
@@ -397,9 +406,9 @@ const Dashboard = () => {
   );
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a]">
+    <div className="min-h-screen bg-gradient-to-br from-[#1e1533] via-[#3d1f3a] to-[#1a1830]">
       {/* Navigation Header */}
-      <header className="sticky top-0 z-40 bg-black/80 backdrop-blur-xl border-b border-white/10">
+      <header className="sticky top-0 z-40 bg-[#1e1533]/80 backdrop-blur-xl border-b border-[#DAC2E2]/10">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
           <div className="flex justify-between items-center">
             <div className="flex items-center space-x-4">
@@ -431,7 +440,7 @@ const Dashboard = () => {
                 </>
               )}
               {isAuthenticated && isAdmin && (
-                <span className="px-3 py-1 bg-gradient-to-r from-orange-500 to-pink-500 text-white text-xs font-bold rounded-full">
+                <span className="px-3 py-1 bg-gradient-to-r from-[#C4A8D4] to-[#DAC2E2] text-white text-xs font-bold rounded-full">
                   ADMIN
                 </span>
               )}
@@ -469,8 +478,8 @@ const Dashboard = () => {
       {/* Dashboard Header */}
       <div className="relative overflow-hidden">
         <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute top-0 left-1/4 w-96 h-96 bg-accent-orange/10 rounded-full blur-[150px]"></div>
-          <div className="absolute top-0 right-1/4 w-96 h-96 bg-accent-cyan/10 rounded-full blur-[150px]"></div>
+          <div className="absolute top-0 left-1/4 w-96 h-96 bg-[#DAC2E2]/8 rounded-full blur-[150px]"></div>
+          <div className="absolute top-0 right-1/4 w-96 h-96 bg-[#C4A8D4]/8 rounded-full blur-[150px]"></div>
         </div>
 
         <div className="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
@@ -567,8 +576,8 @@ const Dashboard = () => {
                               <div className="space-y-3">
                                 {selectedStartup.founders.map((founder, idx) => (
                                   <div key={idx} className="flex items-center space-x-3 bg-white/5 rounded-xl p-3">
-                                    <div className="h-10 w-10 rounded-full bg-gradient-to-br from-accent-orange/30 to-accent-orange/10 flex items-center justify-center">
-                                      <span className="text-accent-orange font-semibold">
+                                    <div className="h-10 w-10 rounded-full bg-gradient-to-br from-[#C4A8D4]/30 to-[#DAC2E2]/10 flex items-center justify-center">
+                                      <span className="text-[#DAC2E2] font-semibold">
                                         {founder.name?.charAt(0).toUpperCase()}
                                       </span>
                                     </div>
@@ -619,7 +628,7 @@ const Dashboard = () => {
                                 href={selectedStartup.pitchDeckUrl}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center text-accent-orange hover:text-orange-400 transition-colors"
+                                className="inline-flex items-center text-[#DAC2E2] hover:text-white transition-colors"
                               >
                                 View Pitch Deck
                                 <svg className="w-4 h-4 ml-1" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -629,7 +638,7 @@ const Dashboard = () => {
                             </div>
                           )}
 
-                          <div className="flex justify-between pt-6 border-t border-white/10">
+                          <div className="flex justify-between pt-6 border-t border-[#DAC2E2]/10">
                             <button
                               onClick={() => {
                                 setShowDetailModal(false);

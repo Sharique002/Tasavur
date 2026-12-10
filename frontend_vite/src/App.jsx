@@ -14,6 +14,7 @@ import ResourceHub from './pages/ResourceHub';
 import ResourceManagement from './pages/ResourceManagement';
 import FundingApplication from './pages/FundingApplication';
 import MyApplications from './pages/MyApplications';
+import InvestorApplications from './pages/InvestorApplications';
 import LaunchAnimation from './components/LaunchAnimation';
 import StartupDetails from './pages/StartupDetails';
 import Privacy from './pages/Privacy';
@@ -21,8 +22,13 @@ import Terms from './pages/Terms';
 import Contact from './pages/Contact';
 import AdminMentorship from './pages/AdminMentorship';
 import AdminStartups from './pages/AdminStartups';
+import AdminDashboard from './pages/AdminDashboard';
+import AdminStartupManage from './pages/AdminStartupManage';
+import AdminProfile from './pages/AdminProfile';
+import FloatingBackground from './components/FloatingBackground';
 import useAuthStore from './store/authStore';
 import tasavurLogo from './assets/logo.jpg';
+import { GoogleLogin } from '@react-oauth/google';
 
 
 // =============================================================================
@@ -117,6 +123,7 @@ function App() {
       }}
     >
       <div className="min-h-screen bg-[#0a0a0a]">
+        <FloatingBackground />
         <Toaster
           position="top-right"
           toastOptions={{
@@ -206,10 +213,26 @@ function App() {
             }
           />
           <Route
+            path="/funding-application"
+            element={
+              <ProtectedRoute roles={['founder', 'admin']}>
+                <FundingApplication />
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/my-applications"
             element={
               <ProtectedRoute roles={['founder', 'admin']}>
                 <MyApplications />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/funding-applications"
+            element={
+              <ProtectedRoute roles={['investor', 'admin']}>
+                <InvestorApplications />
               </ProtectedRoute>
             }
           />
@@ -241,18 +264,18 @@ function App() {
           />
           <Route path="/startups/:id" element={<StartupDetails />} />
           <Route
-            path="/mentorship"
+            path="/admin/dashboard"
             element={
               <ProtectedRoute roles={['admin']}>
-                <AdminMentorship />
+                <AdminDashboard />
               </ProtectedRoute>
             }
           />
           <Route
-            path="/admin/*"
+            path="/admin/mentorship"
             element={
               <ProtectedRoute roles={['admin']}>
-                <PlaceholderPage title="Admin Panel" />
+                <AdminMentorship />
               </ProtectedRoute>
             }
           />
@@ -263,6 +286,26 @@ function App() {
                 <AdminStartups />
               </ProtectedRoute>
             }
+          />
+          <Route
+            path="/admin/startups/:id/manage"
+            element={
+              <ProtectedRoute roles={['admin']}>
+                <AdminStartupManage />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/profile"
+            element={
+              <ProtectedRoute roles={['admin']}>
+                <AdminProfile />
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin"
+            element={<Navigate to="/admin/dashboard" replace />}
           />
           <Route
             path="/profile"
@@ -615,13 +658,20 @@ const Home = () => {
 // =============================================================================
 
 const Login = () => {
-  const { login, loading, error, clearError } = useAuthStore();
+  const { login, googleLogin, loading, error, clearError } = useAuthStore();
   const [formData, setFormData] = useState({ email: '', password: '' });
   const [focusedField, setFocusedField] = useState(null);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     const result = await login(formData);
+    if (result.success) {
+      window.location.href = '/dashboard';
+    }
+  };
+
+  const handleGoogleSuccess = async (credentialResponse) => {
+    const result = await googleLogin(credentialResponse.credential);
     if (result.success) {
       window.location.href = '/dashboard';
     }
@@ -705,6 +755,26 @@ const Login = () => {
             </button>
           </form>
 
+          {/* Google Sign-In Divider */}
+          <div className="flex items-center gap-4 my-6">
+            <div className="flex-1 h-px bg-white/10"></div>
+            <span className="text-white/40 text-sm">or continue with</span>
+            <div className="flex-1 h-px bg-white/10"></div>
+          </div>
+
+          {/* Google Sign-In Button */}
+          <div className="flex justify-center">
+            <GoogleLogin
+              onSuccess={handleGoogleSuccess}
+              onError={() => clearError()}
+              theme="filled_black"
+              size="large"
+              width={360}
+              text="signin_with"
+              shape="pill"
+            />
+          </div>
+
           <div className="mt-6 text-center">
             <a href="/forgot-password" className="text-white/50 hover:text-white text-sm transition-colors">
               Forgot password?
@@ -730,7 +800,7 @@ const Login = () => {
 // =============================================================================
 
 const Register = () => {
-  const { register, loading, error, clearError } = useAuthStore();
+  const { register, googleLogin, loading, error, clearError } = useAuthStore();
   const [formData, setFormData] = useState({
     name: '',
     email: '',
@@ -744,6 +814,13 @@ const Register = () => {
     const result = await register(formData);
     if (result.success) {
       window.location.href = '/onboard';
+    }
+  };
+
+  const handleGoogleSuccess = async (credentialResponse) => {
+    const result = await googleLogin(credentialResponse.credential);
+    if (result.success) {
+      window.location.href = '/dashboard';
     }
   };
 
@@ -775,6 +852,26 @@ const Register = () => {
               <button onClick={clearError} className="float-right text-red-400 hover:text-red-300">×</button>
             </div>
           )}
+
+          {/* Google Sign-Up Button — show first for quick sign-up */}
+          <div className="flex justify-center mb-4">
+            <GoogleLogin
+              onSuccess={handleGoogleSuccess}
+              onError={() => clearError()}
+              theme="filled_black"
+              size="large"
+              width={360}
+              text="signup_with"
+              shape="pill"
+            />
+          </div>
+
+          {/* Divider */}
+          <div className="flex items-center gap-4 mb-5">
+            <div className="flex-1 h-px bg-white/10"></div>
+            <span className="text-white/40 text-sm">or register with email</span>
+            <div className="flex-1 h-px bg-white/10"></div>
+          </div>
 
           <form onSubmit={handleSubmit} className="space-y-5">
             <div>

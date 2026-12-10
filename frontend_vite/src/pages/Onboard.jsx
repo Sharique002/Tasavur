@@ -6,7 +6,7 @@ import useAuthStore from '../store/authStore';
 
 /**
  * Startup Onboarding Page
- * Redesigned with lavender theme and bento-grid layout
+ * Redesigned with Lilac Mist theme and bento-grid layout
  */
 const Onboard = () => {
   const navigate = useNavigate();
@@ -186,7 +186,8 @@ const Onboard = () => {
   const styles = {
     page: {
       minHeight: '100vh',
-      background: 'linear-gradient(135deg, #E8DFF5 0%, #C9B8E8 50%, #B8A8D8 100%)',
+      background: 'linear-gradient(135deg, #1a1225 0%, #1e1530 20%, #231a30 40%, #2a1e38 60%, #231a30 80%, #1a1225 100%)',
+      backgroundAttachment: 'fixed',
       padding: '2rem 1rem',
       position: 'relative',
       overflow: 'hidden',
@@ -195,7 +196,7 @@ const Onboard = () => {
       position: 'absolute',
       width: '500px',
       height: '500px',
-      border: '1px solid rgba(0, 0, 0, 0.1)',
+      border: '1px solid rgba(218, 194, 226, 0.08)',
       borderRadius: '50%',
       top: '10%',
       left: '50%',
@@ -206,7 +207,7 @@ const Onboard = () => {
       position: 'absolute',
       width: '300px',
       height: '300px',
-      border: '1px solid rgba(0, 0, 0, 0.08)',
+      border: '1px solid rgba(218, 194, 226, 0.06)',
       borderRadius: '50%',
       bottom: '20%',
       right: '10%',
@@ -225,17 +226,19 @@ const Onboard = () => {
     },
     heroCard: {
       gridColumn: 'span 7',
-      background: '#1a1a1a',
+      background: 'linear-gradient(135deg, rgba(35, 22, 50, 0.85) 0%, rgba(42, 30, 56, 0.7) 50%, rgba(30, 18, 42, 0.9) 100%)',
+      border: '1px solid rgba(218, 194, 226, 0.12)',
       borderRadius: '24px',
       padding: '3rem',
       color: 'white',
       position: 'relative',
       overflow: 'hidden',
+      backdropFilter: 'blur(20px)',
     },
     bracket: {
       fontSize: '4rem',
       fontWeight: '300',
-      color: '#9B7FCB',
+      color: '#DAC2E2',
       lineHeight: '1',
       marginRight: '0.5rem',
     },
@@ -253,13 +256,15 @@ const Onboard = () => {
     },
     infoCard: {
       gridColumn: 'span 5',
-      background: '#1a1a1a',
+      background: 'linear-gradient(135deg, rgba(35, 22, 50, 0.85) 0%, rgba(42, 30, 56, 0.7) 50%, rgba(30, 18, 42, 0.9) 100%)',
+      border: '1px solid rgba(218, 194, 226, 0.12)',
       borderRadius: '24px',
       padding: '2.5rem',
       color: 'white',
       display: 'flex',
       flexDirection: 'column',
       justifyContent: 'space-between',
+      backdropFilter: 'blur(20px)',
     },
     infoText: {
       fontSize: '0.95rem',
@@ -282,13 +287,15 @@ const Onboard = () => {
       width: 'fit-content',
     },
     statCard: {
-      background: '#1a1a1a',
+      background: 'linear-gradient(135deg, rgba(35, 22, 50, 0.7) 0%, rgba(42, 30, 56, 0.55) 100%)',
+      border: '1px solid rgba(218, 194, 226, 0.1)',
       borderRadius: '24px',
       padding: '2rem',
       color: 'white',
       display: 'flex',
       flexDirection: 'column',
       justifyContent: 'flex-end',
+      backdropFilter: 'blur(20px)',
     },
     statNumber: {
       fontSize: '4rem',
@@ -304,11 +311,13 @@ const Onboard = () => {
     },
     formCard: {
       gridColumn: 'span 12',
-      background: '#1a1a1a',
+      background: 'linear-gradient(135deg, rgba(35, 22, 50, 0.85) 0%, rgba(42, 30, 56, 0.7) 50%, rgba(30, 18, 42, 0.9) 100%)',
+      border: '1px solid rgba(218, 194, 226, 0.12)',
       borderRadius: '24px',
       padding: '2.5rem',
       color: 'white',
       marginTop: '0.5rem',
+      backdropFilter: 'blur(20px)',
     },
     formTitle: {
       fontSize: '1.5rem',
@@ -340,11 +349,11 @@ const Onboard = () => {
       fontWeight: '500',
     },
     required: {
-      color: '#9B7FCB',
+      color: '#DAC2E2',
     },
     input: {
-      background: 'rgba(255, 255, 255, 0.05)',
-      border: '1px solid rgba(255, 255, 255, 0.1)',
+      background: 'rgba(218, 194, 226, 0.06)',
+      border: '1px solid rgba(218, 194, 226, 0.12)',
       borderRadius: '12px',
       padding: '1rem 1.25rem',
       color: 'white',
@@ -356,8 +365,8 @@ const Onboard = () => {
       borderColor: '#ef4444',
     },
     textarea: {
-      background: 'rgba(255, 255, 255, 0.05)',
-      border: '1px solid rgba(255, 255, 255, 0.1)',
+      background: 'rgba(218, 194, 226, 0.06)',
+      border: '1px solid rgba(218, 194, 226, 0.12)',
       borderRadius: '12px',
       padding: '1rem 1.25rem',
       color: 'white',
@@ -368,8 +377,8 @@ const Onboard = () => {
       fontFamily: 'inherit',
     },
     select: {
-      background: 'rgba(255, 255, 255, 0.05)',
-      border: '1px solid rgba(255, 255, 255, 0.1)',
+      background: 'rgba(218, 194, 226, 0.06)',
+      border: '1px solid rgba(218, 194, 226, 0.12)',
       borderRadius: '12px',
       padding: '1rem 1.25rem',
       color: 'white',
@@ -399,14 +408,14 @@ const Onboard = () => {
     addButton: {
       background: 'transparent',
       border: 'none',
-      color: '#9B7FCB',
+      color: '#DAC2E2',
       fontSize: '0.9rem',
       fontWeight: '500',
       cursor: 'pointer',
     },
     founderCard: {
-      background: 'rgba(255, 255, 255, 0.03)',
-      border: '1px solid rgba(255, 255, 255, 0.08)',
+      background: 'rgba(218, 194, 226, 0.04)',
+      border: '1px solid rgba(218, 194, 226, 0.08)',
       borderRadius: '16px',
       padding: '1.5rem',
       marginBottom: '1rem',
@@ -446,8 +455,8 @@ const Onboard = () => {
       alignItems: 'center',
       justifyContent: 'center',
       gap: '0.75rem',
-      background: 'rgba(155, 127, 203, 0.1)',
-      border: '2px dashed rgba(155, 127, 203, 0.3)',
+      background: 'rgba(218, 194, 226, 0.1)',
+      border: '2px dashed rgba(218, 194, 226, 0.3)',
       borderRadius: '16px',
       padding: '2rem',
       cursor: 'pointer',
@@ -470,7 +479,7 @@ const Onboard = () => {
     },
     submitButton: {
       width: '100%',
-      background: 'linear-gradient(135deg, #9B7FCB 0%, #7C5DAF 100%)',
+      background: 'linear-gradient(135deg, #C4A8D4 0%, #A88BC0 100%)',
       border: 'none',
       color: 'white',
       padding: '1.25rem 2rem',
@@ -500,7 +509,7 @@ const Onboard = () => {
       textAlign: 'center',
       marginTop: '1.5rem',
       fontSize: '0.85rem',
-      color: 'rgba(0, 0, 0, 0.5)',
+      color: 'rgba(218, 194, 226, 0.4)',
     },
   };
 
@@ -554,7 +563,7 @@ const Onboard = () => {
 
           {/* Stat Card 2 */}
           <div style={{ ...styles.statCard, gridColumn: 'span 4' }}>
-            <div style={{ ...styles.statNumber, color: '#9B7FCB' }}>150+</div>
+            <div style={{ ...styles.statNumber, color: '#DAC2E2' }}>150+</div>
             <div style={styles.statLabel}>Expert Mentors</div>
           </div>
 
@@ -587,7 +596,7 @@ const Onboard = () => {
                     ...styles.input,
                     ...(errors.name ? styles.inputError : {}),
                   }}
-                  onFocus={(e) => e.target.style.borderColor = '#9B7FCB'}
+                  onFocus={(e) => e.target.style.borderColor = '#DAC2E2'}
                   onBlur={(e) => e.target.style.borderColor = errors.name ? '#ef4444' : 'rgba(255, 255, 255, 0.1)'}
                 />
                 {errors.name && <span style={styles.errorText}>{errors.name}</span>}
@@ -627,7 +636,7 @@ const Onboard = () => {
                     ...styles.textarea,
                     ...(errors.shortDesc ? styles.inputError : {}),
                   }}
-                  onFocus={(e) => e.target.style.borderColor = '#9B7FCB'}
+                  onFocus={(e) => e.target.style.borderColor = '#DAC2E2'}
                   onBlur={(e) => e.target.style.borderColor = errors.shortDesc ? '#ef4444' : 'rgba(255, 255, 255, 0.1)'}
                 />
                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
@@ -665,7 +674,7 @@ const Onboard = () => {
                   onChange={handleChange}
                   placeholder="https://yourstartup.com"
                   style={styles.input}
-                  onFocus={(e) => e.target.style.borderColor = '#9B7FCB'}
+                  onFocus={(e) => e.target.style.borderColor = '#DAC2E2'}
                   onBlur={(e) => e.target.style.borderColor = 'rgba(255, 255, 255, 0.1)'}
                 />
               </div>
@@ -685,7 +694,7 @@ const Onboard = () => {
                     ...styles.input,
                     ...(errors.contactEmail ? styles.inputError : {}),
                   }}
-                  onFocus={(e) => e.target.style.borderColor = '#9B7FCB'}
+                  onFocus={(e) => e.target.style.borderColor = '#DAC2E2'}
                   onBlur={(e) => e.target.style.borderColor = errors.contactEmail ? '#ef4444' : 'rgba(255, 255, 255, 0.1)'}
                 />
                 {errors.contactEmail && <span style={styles.errorText}>{errors.contactEmail}</span>}
@@ -701,7 +710,7 @@ const Onboard = () => {
                   onChange={handleChange}
                   placeholder="+1 (555) 123-4567"
                   style={styles.input}
-                  onFocus={(e) => e.target.style.borderColor = '#9B7FCB'}
+                  onFocus={(e) => e.target.style.borderColor = '#DAC2E2'}
                   onBlur={(e) => e.target.style.borderColor = 'rgba(255, 255, 255, 0.1)'}
                 />
               </div>
@@ -716,7 +725,7 @@ const Onboard = () => {
                   onChange={handleChange}
                   placeholder="AI, blockchain, mobile-app"
                   style={styles.input}
-                  onFocus={(e) => e.target.style.borderColor = '#9B7FCB'}
+                  onFocus={(e) => e.target.style.borderColor = '#DAC2E2'}
                   onBlur={(e) => e.target.style.borderColor = 'rgba(255, 255, 255, 0.1)'}
                 />
               </div>
@@ -757,7 +766,7 @@ const Onboard = () => {
                             ...styles.input,
                             ...(errors[`founder_name_${index}`] ? styles.inputError : {}),
                           }}
-                          onFocus={(e) => e.target.style.borderColor = '#9B7FCB'}
+                          onFocus={(e) => e.target.style.borderColor = '#DAC2E2'}
                           onBlur={(e) => e.target.style.borderColor = errors[`founder_name_${index}`] ? '#ef4444' : 'rgba(255, 255, 255, 0.1)'}
                         />
                         {errors[`founder_name_${index}`] && (
@@ -774,7 +783,7 @@ const Onboard = () => {
                             ...styles.input,
                             ...(errors[`founder_email_${index}`] ? styles.inputError : {}),
                           }}
-                          onFocus={(e) => e.target.style.borderColor = '#9B7FCB'}
+                          onFocus={(e) => e.target.style.borderColor = '#DAC2E2'}
                           onBlur={(e) => e.target.style.borderColor = errors[`founder_email_${index}`] ? '#ef4444' : 'rgba(255, 255, 255, 0.1)'}
                         />
                         {errors[`founder_email_${index}`] && (
@@ -788,7 +797,7 @@ const Onboard = () => {
                           value={founder.role}
                           onChange={(e) => handleFounderChange(index, 'role', e.target.value)}
                           style={styles.input}
-                          onFocus={(e) => e.target.style.borderColor = '#9B7FCB'}
+                          onFocus={(e) => e.target.style.borderColor = '#DAC2E2'}
                           onBlur={(e) => e.target.style.borderColor = 'rgba(255, 255, 255, 0.1)'}
                         />
                       </div>
@@ -811,7 +820,7 @@ const Onboard = () => {
                   htmlFor="pitchDeck"
                   style={styles.fileLabel}
                   onMouseOver={(e) => {
-                    e.currentTarget.style.borderColor = '#9B7FCB';
+                    e.currentTarget.style.borderColor = '#DAC2E2';
                     e.currentTarget.style.background = 'rgba(155, 127, 203, 0.15)';
                   }}
                   onMouseOut={(e) => {

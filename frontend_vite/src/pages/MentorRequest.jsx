@@ -6,7 +6,7 @@ import useAuthStore from '../store/authStore';
 
 /**
  * MentorRequest Page
- * Redesigned with lavender theme and bento-grid layout
+ * Redesigned with Lilac Mist theme and bento-grid layout
  */
 const MentorRequest = () => {
   const navigate = useNavigate();
@@ -42,16 +42,29 @@ const MentorRequest = () => {
   useEffect(() => {
     const fetchStartups = async () => {
       try {
+        // Fetch only user's startups
+        const userId = user?._id || user?.id;
         const response = await api.get('/startups', {
-          params: { founder: user?._id },
+          params: { founder: userId },
         });
-        setStartups(response.data.data);
+
+        // Additional client-side filter to ensure only user's startups
+        const userStartups = (response.data.data || []).filter(s =>
+          s.founder === userId ||
+          s.founder?._id === userId ||
+          String(s.founder) === String(userId) ||
+          String(s.founder?._id) === String(userId) ||
+          s.founders?.some(f => f.email === user?.email)
+        );
+
+        setStartups(userStartups);
       } catch (error) {
         console.error('Error fetching startups:', error);
       }
     };
 
-    if (user?.role === 'founder') {
+    // Fetch for all logged-in users (not just founders)
+    if (user) {
       fetchStartups();
     }
   }, [user]);
@@ -124,8 +137,9 @@ const MentorRequest = () => {
     try {
       const response = await api.post('/mentorship/requests', formData);
       toast.success('Mentorship request submitted! 🎉');
-      setMatchResults(response.data.data.request);
-      setAiSummary(response.data.data.aiSummary);
+      const responseData = response.data.data;
+      setMatchResults(responseData.request || responseData);
+      setAiSummary(responseData.aiAnalysis || null);
       setStep(3);
     } catch (error) {
       const errorMsg = handleAPIError(error);
@@ -139,7 +153,8 @@ const MentorRequest = () => {
   const styles = {
     page: {
       minHeight: '100vh',
-      background: 'linear-gradient(135deg, #E8DFF5 0%, #C9B8E8 50%, #B8A8D8 100%)',
+      background: 'linear-gradient(135deg, #1a1225 0%, #1e1530 20%, #231a30 40%, #2a1e38 60%, #231a30 80%, #1a1225 100%)',
+      backgroundAttachment: 'fixed',
       padding: '2rem 1rem',
       position: 'relative',
       overflow: 'hidden',
@@ -148,7 +163,7 @@ const MentorRequest = () => {
       position: 'absolute',
       width: '400px',
       height: '400px',
-      border: '1px solid rgba(0, 0, 0, 0.08)',
+      border: '1px solid rgba(218, 194, 226, 0.08)',
       borderRadius: '50%',
       top: '5%',
       right: '10%',
@@ -158,7 +173,7 @@ const MentorRequest = () => {
       position: 'absolute',
       width: '300px',
       height: '300px',
-      border: '1px solid rgba(0, 0, 0, 0.06)',
+      border: '1px solid rgba(218, 194, 226, 0.06)',
       borderRadius: '50%',
       bottom: '10%',
       left: '5%',
@@ -177,7 +192,7 @@ const MentorRequest = () => {
     headerTitle: {
       fontSize: '2.5rem',
       fontWeight: '700',
-      color: '#1a1a1a',
+      color: 'white',
       marginBottom: '0.5rem',
       display: 'flex',
       alignItems: 'center',
@@ -185,7 +200,7 @@ const MentorRequest = () => {
       gap: '0.75rem',
     },
     headerSubtitle: {
-      color: 'rgba(0, 0, 0, 0.6)',
+      color: 'rgba(218, 194, 226, 0.6)',
       fontSize: '1.1rem',
     },
     bentoGrid: {
@@ -195,13 +210,15 @@ const MentorRequest = () => {
     },
     progressCard: {
       gridColumn: 'span 12',
-      background: '#1a1a1a',
+      background: 'linear-gradient(135deg, rgba(35, 22, 50, 0.7) 0%, rgba(42, 30, 56, 0.55) 100%)',
+      border: '1px solid rgba(218, 194, 226, 0.1)',
       borderRadius: '20px',
       padding: '1.5rem 2rem',
       display: 'flex',
       alignItems: 'center',
       justifyContent: 'center',
       gap: '1rem',
+      backdropFilter: 'blur(20px)',
     },
     stepCircle: {
       width: '40px',
@@ -215,7 +232,7 @@ const MentorRequest = () => {
       transition: 'all 0.3s ease',
     },
     stepCircleActive: {
-      background: '#9B7FCB',
+      background: '#C4A8D4',
       color: 'white',
     },
     stepCircleInactive: {
@@ -228,7 +245,7 @@ const MentorRequest = () => {
       background: 'rgba(255, 255, 255, 0.1)',
     },
     stepLineActive: {
-      background: '#9B7FCB',
+      background: '#C4A8D4',
     },
     stepLabel: {
       color: 'rgba(255, 255, 255, 0.6)',
@@ -238,20 +255,24 @@ const MentorRequest = () => {
     },
     formCard: {
       gridColumn: 'span 8',
-      background: '#1a1a1a',
+      background: 'linear-gradient(135deg, rgba(35, 22, 50, 0.85) 0%, rgba(42, 30, 56, 0.7) 50%, rgba(30, 18, 42, 0.9) 100%)',
+      border: '1px solid rgba(218, 194, 226, 0.12)',
       borderRadius: '24px',
       padding: '2.5rem',
       color: 'white',
+      backdropFilter: 'blur(20px)',
     },
     sideCard: {
       gridColumn: 'span 4',
-      background: '#1a1a1a',
+      background: 'linear-gradient(135deg, rgba(35, 22, 50, 0.85) 0%, rgba(42, 30, 56, 0.7) 50%, rgba(30, 18, 42, 0.9) 100%)',
+      border: '1px solid rgba(218, 194, 226, 0.12)',
       borderRadius: '24px',
       padding: '2rem',
       color: 'white',
       display: 'flex',
       flexDirection: 'column',
       justifyContent: 'space-between',
+      backdropFilter: 'blur(20px)',
     },
     sectionTitle: {
       fontSize: '1.5rem',
@@ -272,12 +293,12 @@ const MentorRequest = () => {
       fontWeight: '500',
     },
     required: {
-      color: '#9B7FCB',
+      color: '#DAC2E2',
     },
     input: {
       width: '100%',
-      background: 'rgba(255, 255, 255, 0.05)',
-      border: '1px solid rgba(255, 255, 255, 0.1)',
+      background: 'rgba(218, 194, 226, 0.06)',
+      border: '1px solid rgba(218, 194, 226, 0.12)',
       borderRadius: '12px',
       padding: '1rem 1.25rem',
       color: 'white',
@@ -287,8 +308,8 @@ const MentorRequest = () => {
     },
     textarea: {
       width: '100%',
-      background: 'rgba(255, 255, 255, 0.05)',
-      border: '1px solid rgba(255, 255, 255, 0.1)',
+      background: 'rgba(218, 194, 226, 0.06)',
+      border: '1px solid rgba(218, 194, 226, 0.12)',
       borderRadius: '12px',
       padding: '1rem 1.25rem',
       color: 'white',
@@ -300,8 +321,8 @@ const MentorRequest = () => {
     },
     select: {
       width: '100%',
-      background: 'rgba(255, 255, 255, 0.05)',
-      border: '1px solid rgba(255, 255, 255, 0.1)',
+      background: 'rgba(218, 194, 226, 0.06)',
+      border: '1px solid rgba(218, 194, 226, 0.12)',
       borderRadius: '12px',
       padding: '1rem 1.25rem',
       color: 'white',
@@ -327,13 +348,13 @@ const MentorRequest = () => {
       fontWeight: '500',
       cursor: 'pointer',
       transition: 'all 0.3s ease',
-      border: '1px solid rgba(255, 255, 255, 0.1)',
-      background: 'rgba(255, 255, 255, 0.05)',
+      border: '1px solid rgba(218, 194, 226, 0.1)',
+      background: 'rgba(218, 194, 226, 0.06)',
       color: 'rgba(255, 255, 255, 0.7)',
     },
     domainChipActive: {
-      background: '#9B7FCB',
-      borderColor: '#9B7FCB',
+      background: '#C4A8D4',
+      borderColor: '#C4A8D4',
       color: 'white',
     },
     buttonRow: {
@@ -343,7 +364,7 @@ const MentorRequest = () => {
       gap: '1rem',
     },
     btnPrimary: {
-      background: 'linear-gradient(135deg, #9B7FCB 0%, #7C5DAF 100%)',
+      background: 'linear-gradient(135deg, #C4A8D4 0%, #A88BC0 100%)',
       border: 'none',
       color: 'white',
       padding: '1rem 2rem',
@@ -354,9 +375,9 @@ const MentorRequest = () => {
       transition: 'all 0.3s ease',
     },
     btnSecondary: {
-      background: 'rgba(255, 255, 255, 0.1)',
-      border: '1px solid rgba(255, 255, 255, 0.2)',
-      color: 'white',
+      background: 'rgba(218, 194, 226, 0.12)',
+      border: '1px solid rgba(218, 194, 226, 0.25)',
+      color: '#D8CCE5',
       padding: '1rem 2rem',
       borderRadius: '12px',
       fontSize: '0.95rem',
@@ -367,7 +388,7 @@ const MentorRequest = () => {
     statNumber: {
       fontSize: '3rem',
       fontWeight: '300',
-      color: '#9B7FCB',
+      color: '#DAC2E2',
       lineHeight: '1',
     },
     statLabel: {
@@ -388,10 +409,10 @@ const MentorRequest = () => {
     },
     skillChip: {
       padding: '0.5rem 1rem',
-      background: 'rgba(155, 127, 203, 0.2)',
+      background: 'rgba(218, 194, 226, 0.2)',
       borderRadius: '20px',
       fontSize: '0.85rem',
-      color: '#9B7FCB',
+      color: '#DAC2E2',
       display: 'flex',
       alignItems: 'center',
       gap: '0.5rem',
@@ -399,7 +420,7 @@ const MentorRequest = () => {
     removeSkill: {
       background: 'none',
       border: 'none',
-      color: '#9B7FCB',
+      color: '#DAC2E2',
       cursor: 'pointer',
       fontSize: '1.1rem',
       padding: '0',
@@ -407,24 +428,26 @@ const MentorRequest = () => {
     },
     resultsCard: {
       gridColumn: 'span 12',
-      background: '#1a1a1a',
+      background: 'linear-gradient(135deg, rgba(35, 22, 50, 0.85) 0%, rgba(42, 30, 56, 0.7) 50%, rgba(30, 18, 42, 0.9) 100%)',
+      border: '1px solid rgba(218, 194, 226, 0.12)',
       borderRadius: '24px',
       padding: '2.5rem',
       color: 'white',
+      backdropFilter: 'blur(20px)',
     },
     aiCard: {
-      background: 'linear-gradient(135deg, rgba(155, 127, 203, 0.2) 0%, rgba(155, 127, 203, 0.1) 100%)',
+      background: 'linear-gradient(135deg, rgba(218, 194, 226, 0.2) 0%, rgba(218, 194, 226, 0.1) 100%)',
       borderRadius: '16px',
       padding: '1.5rem',
       marginBottom: '2rem',
-      border: '1px solid rgba(155, 127, 203, 0.3)',
+      border: '1px solid rgba(218, 194, 226, 0.3)',
     },
     mentorCard: {
-      background: 'rgba(255, 255, 255, 0.05)',
+      background: 'rgba(218, 194, 226, 0.05)',
       borderRadius: '16px',
       padding: '1.5rem',
       marginBottom: '1rem',
-      border: '1px solid rgba(255, 255, 255, 0.1)',
+      border: '1px solid rgba(218, 194, 226, 0.1)',
       transition: 'all 0.3s ease',
     },
     mentorHeader: {
@@ -460,7 +483,7 @@ const MentorRequest = () => {
     scoreNumber: {
       fontSize: '2rem',
       fontWeight: '700',
-      color: '#9B7FCB',
+      color: '#DAC2E2',
     },
     scoreLabel: {
       fontSize: '0.75rem',
@@ -479,13 +502,13 @@ const MentorRequest = () => {
       overflow: 'hidden',
     },
     scoreBarFill: {
-      background: '#9B7FCB',
+      background: '#C4A8D4',
       height: '100%',
       borderRadius: '4px',
     },
     selectBtn: {
       width: '100%',
-      background: 'linear-gradient(135deg, #9B7FCB 0%, #7C5DAF 100%)',
+      background: 'linear-gradient(135deg, #C4A8D4 0%, #A88BC0 100%)',
       border: 'none',
       color: 'white',
       padding: '1rem',
@@ -570,7 +593,7 @@ const MentorRequest = () => {
                           onChange={handleChange}
                           style={styles.select}
                           required
-                          onFocus={(e) => e.target.style.borderColor = '#9B7FCB'}
+                          onFocus={(e) => e.target.style.borderColor = '#DAC2E2'}
                           onBlur={(e) => e.target.style.borderColor = 'rgba(255, 255, 255, 0.1)'}
                         >
                           <option value="" style={{ background: '#1a1a1a' }}>Choose a startup...</option>
@@ -594,7 +617,7 @@ const MentorRequest = () => {
                           style={styles.input}
                           placeholder="e.g., Fundraising Strategy, Product-Market Fit"
                           required
-                          onFocus={(e) => e.target.style.borderColor = '#9B7FCB'}
+                          onFocus={(e) => e.target.style.borderColor = '#DAC2E2'}
                           onBlur={(e) => e.target.style.borderColor = 'rgba(255, 255, 255, 0.1)'}
                         />
                       </div>
@@ -611,7 +634,7 @@ const MentorRequest = () => {
                           placeholder="Describe what you need help with, your current challenges, and what you hope to achieve..."
                           maxLength="1000"
                           required
-                          onFocus={(e) => e.target.style.borderColor = '#9B7FCB'}
+                          onFocus={(e) => e.target.style.borderColor = '#DAC2E2'}
                           onBlur={(e) => e.target.style.borderColor = 'rgba(255, 255, 255, 0.1)'}
                         />
                         <div style={styles.charCount}>{formData.description.length}/1000</div>
@@ -643,7 +666,7 @@ const MentorRequest = () => {
                           value={formData.urgency}
                           onChange={handleChange}
                           style={styles.select}
-                          onFocus={(e) => e.target.style.borderColor = '#9B7FCB'}
+                          onFocus={(e) => e.target.style.borderColor = '#DAC2E2'}
                           onBlur={(e) => e.target.style.borderColor = 'rgba(255, 255, 255, 0.1)'}
                         >
                           {urgencyLevels.map((level) => (
@@ -699,7 +722,7 @@ const MentorRequest = () => {
                             }}
                             style={{ ...styles.input, flex: 1 }}
                             placeholder="e.g., Marketing, Sales, Fundraising"
-                            onFocus={(e) => e.target.style.borderColor = '#9B7FCB'}
+                            onFocus={(e) => e.target.style.borderColor = '#DAC2E2'}
                             onBlur={(e) => e.target.style.borderColor = 'rgba(255, 255, 255, 0.1)'}
                           />
                           <button
@@ -791,12 +814,128 @@ const MentorRequest = () => {
           {/* Step 3: Results */}
           {step === 3 && matchResults && (
             <div style={styles.resultsCard}>
+              {/* AI Analysis Section */}
               {aiSummary && (
-                <div style={styles.aiCard}>
-                  <h3 style={{ color: '#9B7FCB', marginBottom: '0.5rem', fontWeight: '600' }}>
-                    🤖 AI Recommendation
-                  </h3>
-                  <p style={{ color: 'rgba(255, 255, 255, 0.8)' }}>{aiSummary}</p>
+                <div style={{ marginBottom: '2rem' }}>
+                  {/* AI Summary */}
+                  <div style={styles.aiCard}>
+                    <h3 style={{ color: '#DAC2E2', marginBottom: '0.5rem', fontWeight: '600', display: 'flex', alignItems: 'center', gap: '0.5rem' }}>
+                      🤖 AI Match Analysis
+                    </h3>
+                    <p style={{ color: 'rgba(255, 255, 255, 0.8)', lineHeight: '1.6' }}>
+                      {aiSummary.summary}
+                    </p>
+                  </div>
+
+                  {/* AI Insights Grid */}
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(280px, 1fr))', gap: '1rem', marginBottom: '1.5rem' }}>
+                    {/* Top Recommendation */}
+                    {aiSummary.topRecommendation && (
+                      <div style={{
+                        background: 'rgba(34, 197, 94, 0.1)',
+                        borderRadius: '16px',
+                        padding: '1.25rem',
+                        border: '1px solid rgba(34, 197, 94, 0.2)',
+                      }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
+                          <span>🏆</span>
+                          <span style={{ color: '#22c55e', fontWeight: '600', fontSize: '0.9rem' }}>Top Recommendation</span>
+                        </div>
+                        <p style={{ color: 'rgba(255, 255, 255, 0.8)', fontSize: '0.9rem', lineHeight: '1.5' }}>
+                          {aiSummary.topRecommendation}
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Actionable Advice */}
+                    {aiSummary.actionableAdvice && (
+                      <div style={{
+                        background: 'rgba(59, 130, 246, 0.1)',
+                        borderRadius: '16px',
+                        padding: '1.25rem',
+                        border: '1px solid rgba(59, 130, 246, 0.2)',
+                      }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.5rem' }}>
+                          <span>💡</span>
+                          <span style={{ color: '#3b82f6', fontWeight: '600', fontSize: '0.9rem' }}>Advice</span>
+                        </div>
+                        <p style={{ color: 'rgba(255, 255, 255, 0.8)', fontSize: '0.9rem', lineHeight: '1.5' }}>
+                          {aiSummary.actionableAdvice}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Skill Gap Analysis */}
+                  {aiSummary.skillGapAnalysis && aiSummary.skillGapAnalysis.length > 0 && (
+                    <div style={{
+                      background: 'rgba(245, 158, 11, 0.1)',
+                      borderRadius: '16px',
+                      padding: '1.25rem',
+                      border: '1px solid rgba(245, 158, 11, 0.2)',
+                      marginBottom: '1.5rem',
+                    }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
+                        <span>📊</span>
+                        <span style={{ color: '#f59e0b', fontWeight: '600', fontSize: '0.9rem' }}>Skill Gap Analysis</span>
+                      </div>
+                      <p style={{ color: 'rgba(255, 255, 255, 0.6)', fontSize: '0.85rem', marginBottom: '0.75rem' }}>
+                        Consider developing these skills to complement your mentorship:
+                      </p>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '0.5rem' }}>
+                        {aiSummary.skillGapAnalysis.map((skill, i) => (
+                          <span key={i} style={{
+                            padding: '0.35rem 0.75rem',
+                            background: 'rgba(245, 158, 11, 0.15)',
+                            borderRadius: '20px',
+                            fontSize: '0.8rem',
+                            color: '#f59e0b',
+                            border: '1px solid rgba(245, 158, 11, 0.3)',
+                          }}>
+                            {skill}
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Mentor Insights */}
+                  {aiSummary.mentorInsights && aiSummary.mentorInsights.length > 0 && (
+                    <div style={{
+                      background: 'rgba(155, 127, 203, 0.08)',
+                      borderRadius: '16px',
+                      padding: '1.25rem',
+                      border: '1px solid rgba(155, 127, 203, 0.15)',
+                      marginBottom: '1.5rem',
+                    }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', marginBottom: '0.75rem' }}>
+                        <span>🔍</span>
+                        <span style={{ color: '#DAC2E2', fontWeight: '600', fontSize: '0.9rem' }}>AI Mentor Insights</span>
+                      </div>
+                      <div style={{ display: 'flex', flexDirection: 'column', gap: '0.75rem' }}>
+                        {aiSummary.mentorInsights.map((insight, i) => (
+                          <div key={i} style={{
+                            background: 'rgba(255, 255, 255, 0.03)',
+                            borderRadius: '12px',
+                            padding: '1rem',
+                            border: '1px solid rgba(255, 255, 255, 0.06)',
+                          }}>
+                            <p style={{ color: 'white', fontWeight: '600', fontSize: '0.9rem', marginBottom: '0.25rem' }}>
+                              {insight.mentorName}
+                            </p>
+                            <p style={{ color: 'rgba(34, 197, 94, 0.9)', fontSize: '0.85rem', marginBottom: '0.25rem' }}>
+                              ✓ {insight.whyGoodFit}
+                            </p>
+                            {insight.consideration && (
+                              <p style={{ color: 'rgba(245, 158, 11, 0.8)', fontSize: '0.8rem' }}>
+                                ⚠ {insight.consideration}
+                              </p>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -896,7 +1035,7 @@ const MentorMatchCard = ({ match, rank, requestId, styles }) => {
           <div
             style={{
               ...styles.mentorRank,
-              background: rankColors[rank] || '#9B7FCB',
+              background: rankColors[rank] || '#DAC2E2',
               color: rank <= 2 ? '#1a1a1a' : 'white',
             }}
           >
@@ -935,13 +1074,77 @@ const MentorMatchCard = ({ match, rank, requestId, styles }) => {
             {skill}
           </span>
         ))}
+        {match.reliabilityLevel && match.reliabilityLevel !== 'New' && (
+          <span
+            style={{
+              padding: '0.25rem 0.75rem',
+              background: match.reliabilityLevel === 'Highly Trusted' ? 'rgba(34, 197, 94, 0.15)' :
+                match.reliabilityLevel === 'Trusted' ? 'rgba(59, 130, 246, 0.15)' : 'rgba(255, 255, 255, 0.08)',
+              borderRadius: '12px',
+              fontSize: '0.8rem',
+              color: match.reliabilityLevel === 'Highly Trusted' ? '#22c55e' :
+                match.reliabilityLevel === 'Trusted' ? '#3b82f6' : 'rgba(255, 255, 255, 0.5)',
+              border: `1px solid ${match.reliabilityLevel === 'Highly Trusted' ? 'rgba(34, 197, 94, 0.3)' :
+                match.reliabilityLevel === 'Trusted' ? 'rgba(59, 130, 246, 0.3)' : 'rgba(255, 255, 255, 0.1)'}`,
+            }}
+          >
+            {match.reliabilityLevel === 'Highly Trusted' ? '⭐ ' : ''}{match.reliabilityLevel}
+          </span>
+        )}
       </div>
 
-      <div style={styles.scoreGrid}>
+      {/* Stage Compatibility */}
+      {match.stageExplanation && (
+        <div style={{
+          background: 'rgba(155, 127, 203, 0.08)',
+          borderRadius: '10px',
+          padding: '0.6rem 0.85rem',
+          marginBottom: '1rem',
+          fontSize: '0.8rem',
+          color: 'rgba(255, 255, 255, 0.6)',
+          border: '1px solid rgba(155, 127, 203, 0.15)',
+        }}>
+          🎯 {match.stageExplanation}
+        </div>
+      )}
+
+      {/* Matched / Missing Skills */}
+      {(match.matchedSkills?.length > 0 || match.missingSkills?.length > 0) && (
+        <div style={{ marginBottom: '1rem', display: 'flex', flexWrap: 'wrap', gap: '0.35rem' }}>
+          {match.matchedSkills?.map((ms, idx) => (
+            <span key={idx} style={{
+              padding: '0.2rem 0.6rem',
+              borderRadius: '8px',
+              fontSize: '0.75rem',
+              background: ms.type === 'exact' ? 'rgba(34, 197, 94, 0.15)' :
+                ms.type === 'synonym' ? 'rgba(59, 130, 246, 0.15)' : 'rgba(245, 158, 11, 0.15)',
+              color: ms.type === 'exact' ? '#22c55e' :
+                ms.type === 'synonym' ? '#3b82f6' : '#f59e0b',
+            }}>
+              {ms.type === 'exact' ? '✓' : ms.type === 'synonym' ? '≈' : '~'} {ms.skill}
+            </span>
+          ))}
+          {match.missingSkills?.map((skill, idx) => (
+            <span key={`missing-${idx}`} style={{
+              padding: '0.2rem 0.6rem',
+              borderRadius: '8px',
+              fontSize: '0.75rem',
+              background: 'rgba(239, 68, 68, 0.1)',
+              color: 'rgba(239, 68, 68, 0.7)',
+            }}>
+              ✗ {skill}
+            </span>
+          ))}
+        </div>
+      )}
+
+      <div style={{ ...styles.scoreGrid, gridTemplateColumns: 'repeat(3, 1fr)' }}>
         <ScoreBar label="Skills" score={match.skillMatchScore} styles={styles} />
+        <ScoreBar label="Domain" score={match.domainMatchScore} styles={styles} />
+        <ScoreBar label="Stage Fit" score={match.stageScore} styles={styles} />
         <ScoreBar label="Availability" score={match.availabilityScore} styles={styles} />
         <ScoreBar label="Rating" score={match.ratingScore} styles={styles} />
-        {match.semanticScore && (
+        {match.semanticScore != null && (
           <ScoreBar label="AI Match" score={match.semanticScore} styles={styles} />
         )}
       </div>
