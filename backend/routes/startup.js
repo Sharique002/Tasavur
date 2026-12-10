@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const mongoose = require('mongoose');
 const { body, validationResult, param, query } = require('express-validator');
 const Startup = require('../models/Startup');
 const { protect, authorize, optionalAuth } = require('../middleware/auth');
@@ -252,6 +253,16 @@ router.get(
       if (domain) filter.domain = domain;
       if (stage) filter.stage = stage;
       if (status) filter.status = status;
+      
+      // Filter by founder (user's own startups)
+      if (req.query.founder) {
+        try {
+          filter.founder = new mongoose.Types.ObjectId(req.query.founder);
+        } catch (e) {
+          // If invalid ObjectId, use as string
+          filter.founder = req.query.founder;
+        }
+      }
 
       if (search) {
         filter.$or = [
@@ -265,8 +276,8 @@ router.get(
       const sortOptions = {};
       sortOptions[sortBy] = sortOrder === 'asc' ? 1 : -1;
 
-      // Execute query
-      const [startups, count] = await Promise.all([
+      // Execute query and get stats
+      const [startups, count, statusStats] = await Promise.all([
         Startup.find(filter)
           .populate('founder', 'name email avatar')
           .populate('mentors', 'name expertise rating')
@@ -275,13 +286,32 @@ router.get(
           .sort(sortOptions)
           .lean(),
         Startup.countDocuments(filter),
+        Startup.aggregate([
+          { $group: { _id: '$status', count: { $sum: 1 } } }
+        ])
       ]);
+
+      // Format stats
+      const stats = {
+        total: await Startup.countDocuments(),
+        pending: statusStats.find(s => s._id === 'Pending')?.count || 0,
+        approved: statusStats.find(s => s._id === 'Approved')?.count || 0,
+        active: statusStats.find(s => s._id === 'Active')?.count || 0,
+        rejected: statusStats.find(s => s._id === 'Rejected')?.count || 0
+      };
 
       res.status(200).json({
         success: true,
         count,
+        stats,
         totalPages: Math.ceil(count / limit),
         currentPage: parseInt(page),
+        pagination: {
+          total: count,
+          pages: Math.ceil(count / limit),
+          page: parseInt(page),
+          limit: parseInt(limit)
+        },
         data: startups,
       });
 

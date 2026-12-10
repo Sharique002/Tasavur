@@ -102,6 +102,7 @@ if (process.env.NODE_ENV !== 'test') {
 // Security middleware - Set security headers
 app.use(helmet({
   crossOriginResourcePolicy: { policy: 'cross-origin' },
+  crossOriginOpenerPolicy: { policy: 'same-origin-allow-popups' },
   contentSecurityPolicy: process.env.NODE_ENV === 'production' ? undefined : false,
 }));
 
@@ -146,7 +147,7 @@ app.use(cors({
 // Rate limiting - protect against brute force attacks
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: process.env.NODE_ENV === 'test' ? 1000 : 100, // Higher limit for tests
+  max: process.env.NODE_ENV === 'test' ? 1000 : 200, // Higher limit for tests
   message: {
     success: false,
     message: 'Too many requests from this IP, please try again later',
@@ -157,10 +158,10 @@ const limiter = rateLimit({
 });
 app.use('/api/', limiter);
 
-// Stricter rate limit for auth routes
+// Stricter rate limit for auth routes (login/register only)
 const authLimiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
-  max: process.env.NODE_ENV === 'test' ? 100 : 10, // 10 attempts per 15 min
+  max: process.env.NODE_ENV === 'test' ? 100 : 15, // 15 attempts per 15 min
   message: {
     success: false,
     message: 'Too many authentication attempts, please try again later',
@@ -169,6 +170,18 @@ const authLimiter = rateLimit({
 });
 app.use('/api/auth/login', authLimiter);
 app.use('/api/auth/register', authLimiter);
+
+// Separate rate limit for Google OAuth (more lenient since it includes preflight/retries)
+const googleAuthLimiter = rateLimit({
+  windowMs: 15 * 60 * 1000,
+  max: process.env.NODE_ENV === 'test' ? 100 : 30, // 30 attempts per 15 min
+  message: {
+    success: false,
+    message: 'Too many Google authentication attempts, please try again later',
+  },
+  skip: (req) => process.env.NODE_ENV === 'test',
+});
+app.use('/api/auth/google', googleAuthLimiter);
 
 // Body parser middleware
 app.use(express.json({ limit: '10mb' }));
@@ -227,6 +240,7 @@ app.get('/api/health', (req, res) => {
 
 // API Routes
 app.use('/api/auth', require('./routes/auth'));
+app.use('/api/admin', require('./routes/admin'));
 app.use('/api/startups', require('./routes/startup'));
 app.use('/api/dashboard', require('./routes/dashboard'));
 app.use('/api/mentorship', require('./routes/mentorship'));

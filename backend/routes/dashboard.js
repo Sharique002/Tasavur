@@ -450,4 +450,66 @@ router.get('/recent-activity', protect, async (req, res) => {
   }
 });
 
+/**
+ * @route   PUT /api/dashboard/bulk-action
+ * @desc    Perform bulk actions on startups (admin only)
+ * @access  Protected (Admin)
+ */
+router.put('/bulk-action', protect, authorize('admin'), async (req, res) => {
+  try {
+    const { action, startupIds } = req.body;
+
+    if (!action || !startupIds || !Array.isArray(startupIds)) {
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid bulk action data',
+      });
+    }
+
+    let update = {};
+    let message = '';
+
+    switch (action) {
+      case 'approve':
+        update = { status: 'Approved' };
+        message = `${startupIds.length} startups approved`;
+        break;
+      case 'activate':
+        update = { status: 'Active' };
+        message = `${startupIds.length} startups activated`;
+        break;
+      case 'reject':
+        update = { status: 'Rejected' };
+        message = `${startupIds.length} startups rejected`;
+        break;
+      case 'flag':
+        update = { status: 'Pending' };
+        message = `${startupIds.length} startups flagged for review`;
+        break;
+      default:
+        return res.status(400).json({
+          success: false,
+          message: 'Invalid action',
+        });
+    }
+
+    await Startup.updateMany(
+      { _id: { $in: startupIds } },
+      { $set: update }
+    );
+
+    res.status(200).json({
+      success: true,
+      message,
+    });
+
+  } catch (error) {
+    console.error('Bulk action error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error performing bulk action',
+    });
+  }
+});
+
 module.exports = router;
