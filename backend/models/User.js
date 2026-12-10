@@ -29,9 +29,21 @@ const userSchema = new mongoose.Schema(
 
     password: {
       type: String,
-      required: [true, 'Password is required'],
+      required: [function () { return this.authProvider === 'local'; }, 'Password is required'],
       minlength: [6, 'Password must be at least 6 characters'],
       select: false, // Don't return password in queries by default
+    },
+
+    googleId: {
+      type: String,
+      sparse: true,
+      unique: true,
+    },
+
+    authProvider: {
+      type: String,
+      enum: ['local', 'google'],
+      default: 'local',
     },
 
     role: {
@@ -193,8 +205,8 @@ userSchema.virtual('isLocked').get(function () {
 
 // Hash password before saving
 userSchema.pre('save', async function (next) {
-  // Only hash if password is modified
-  if (!this.isModified('password')) {
+  // Only hash if password is modified and exists (Google users have no password)
+  if (!this.isModified('password') || !this.password) {
     return next();
   }
 

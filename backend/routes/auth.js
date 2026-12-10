@@ -2,8 +2,12 @@ const express = require('express');
 const router = express.Router();
 const jwt = require('jsonwebtoken');
 const { body, validationResult } = require('express-validator');
+const { OAuth2Client } = require('google-auth-library');
 const User = require('../models/User');
 const { protect } = require('../middleware/auth');
+
+// Google OAuth client for verifying ID tokens
+const googleClient = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
 
 /**
  * Authentication Routes
@@ -596,6 +600,124 @@ router.delete('/account', protect, async (req, res) => {
     res.status(500).json({
       success: false,
       message: 'Error deactivating account',
+    });
+  }
+});
+
+/**
+ * @route   POST /api/auth/google
+ * @desc    Authenticate with Google (sign in or sign up)
+ * @access  Public
+ */
+router.post('/google', async (req, res) => {
+  try {
+    const { credential } = req.body;
+
+    if (!credential) {
+      return res.status(400).json({
+        success: false,
+        message: 'Google credential is required',
+      });
+    }
+
+    // Verify the Google ID token
+    let ticket;
+    try {
+      ticket = await googleClient.verifyIdToken({
+        idToken: credential,
+        audience: process.env.GOOGLE_CLIENT_ID,
+      });
+    } catch (err) {
+      console.error('Google token verification failed:', err.message);
+      return res.status(401).json({
+        success: false,
+        message: 'Invalid Google token',
+      });
+    }
+
+    const payload = ticket.getPayload();
+    const { sub: googleId, email, name, picture } = payload;
+
+    // Try to find existing user by googleId or email
+    let user = await User.findOne({
+      $or: [{ googleId }, { email: email.toLowerCase() }],
+    });
+
+    if (user) {
+      // Link Google ID if user exists by email but hasn't used Google before
+      if (!user.googleId) {
+        user.googleId = googleId;
+        user.authProvider = user.authProvider === 'local' ? 'local' : 'google';
+        if (picture && user.avatar === 'https://via.placeholder.com/150') {
+          user.avatar = picture;
+        }
+        await user.save();
+      }
+
+      // Check if account is active
+      if (!user.isActive) {
+        return res.status(401).json({
+          success: false,
+          message: 'Your account has been deactivated. Please contact support.',
+          code: 'ACCOUNT_DEACTIVATED',
+        });
+      }
+    } else {
+      // Create new user with Google
+      user = await User.create({
+        name: name || 'Google User',
+        email: email.toLowerCase(),
+        googleId,
+        authProvider: 'google',
+        avatar: picture || 'https://via.placeholder.com/150',
+        verified: true,
+        role: 'founder', // Default role for Google sign-ups
+      });
+    }
+
+    // Reset login attempts on successful login
+    if (user.loginAttempts > 0 || user.lockUntil) {
+      await user.resetLoginAttempts();
+    }
+
+    // Generate access token
+    const token = generateToken(user);
+
+    // Generate refresh token
+    const refreshToken = jwt.sign(
+      { id: user._id, email: user.email },
+      process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET,
+      { expiresIn: '7d' }
+    );
+
+    // Set refresh token cookie
+    res.cookie('refreshToken', refreshToken, {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: process.env.NODE_ENV === 'production' ? 'strict' : 'lax',
+      maxAge: 7 * 24 * 60 * 60 * 1000,
+    });
+
+    res.status(200).json({
+      success: true,
+      message: 'Google authentication successful',
+      token,
+      user: {
+        id: user._id,
+        name: user.name,
+        email: user.email,
+        role: user.role,
+        avatar: user.avatar,
+        verified: user.verified,
+      },
+    });
+
+  } catch (error) {
+    console.error('Google auth error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Error during Google authentication. Please try again.',
+      error: process.env.NODE_ENV === 'development' ? error.message : undefined,
     });
   }
 });

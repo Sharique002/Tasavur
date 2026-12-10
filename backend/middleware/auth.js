@@ -46,9 +46,11 @@ const protect = async (req, res, next) => {
 
     // Verify token
     const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    console.log(`🔐 protect: Token verified for user ID: ${decoded.id}`);
 
     // Check token payload
     if (!decoded.id) {
+      console.warn('⚠️ protect: Token payload missing user ID');
       return res.status(401).json({
         success: false,
         message: 'Invalid token format',
@@ -60,6 +62,7 @@ const protect = async (req, res, next) => {
     const user = await User.findById(decoded.id).select('-password');
 
     if (!user) {
+      console.warn(`⚠️ protect: User not found for ID: ${decoded.id}`);
       return res.status(401).json({
         success: false,
         message: 'User not found. Account may have been deleted.',
@@ -69,6 +72,7 @@ const protect = async (req, res, next) => {
 
     // Check if account is active
     if (!user.isActive) {
+      console.warn(`⚠️ protect: Inactive user attempted access: ${user.email}`);
       return res.status(401).json({
         success: false,
         message: 'Your account has been deactivated. Please contact support.',
@@ -108,7 +112,7 @@ const protect = async (req, res, next) => {
     }
 
     // Generic authentication error
-    console.error('Auth middleware error:', error.message);
+    console.error(`❌ protect: Auth middleware error (${error.name}):`, error.message);
     return res.status(401).json({
       success: false,
       message: 'Authentication failed',
