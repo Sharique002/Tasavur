@@ -63,7 +63,7 @@ const FilterBar = ({ filters, onFilterChange }) => {
                 placeholder="Search startups..."
                 value={localFilters.search}
                 onChange={(e) => handleInputChange('search', e.target.value)}
-                className="input pl-10"
+                className="input pl-14"
               />
             </div>
           </div>
@@ -78,9 +78,9 @@ const FilterBar = ({ filters, onFilterChange }) => {
               onChange={(e) => handleInputChange('domain', e.target.value)}
               className="input cursor-pointer"
             >
-              <option value="" className="bg-dark-900">All Domains</option>
+              <option value="" className="bg-[#1a1225]">All Domains</option>
               {domains.map((domain) => (
-                <option key={domain} value={domain} className="bg-dark-900">
+                <option key={domain} value={domain} className="bg-[#1a1225]">
                   {domain}
                 </option>
               ))}
@@ -97,9 +97,9 @@ const FilterBar = ({ filters, onFilterChange }) => {
               onChange={(e) => handleInputChange('stage', e.target.value)}
               className="input cursor-pointer"
             >
-              <option value="" className="bg-dark-900">All Stages</option>
+              <option value="" className="bg-[#1a1225]">All Stages</option>
               {stages.map((stage) => (
-                <option key={stage} value={stage} className="bg-dark-900">
+                <option key={stage} value={stage} className="bg-[#1a1225]">
                   {stage}
                 </option>
               ))}
@@ -116,9 +116,9 @@ const FilterBar = ({ filters, onFilterChange }) => {
               onChange={(e) => handleInputChange('status', e.target.value)}
               className="input cursor-pointer"
             >
-              <option value="" className="bg-dark-900">All Statuses</option>
+              <option value="" className="bg-[#1a1225]">All Statuses</option>
               {statuses.map((status) => (
-                <option key={status} value={status} className="bg-dark-900">
+                <option key={status} value={status} className="bg-[#1a1225]">
                   {status}
                 </option>
               ))}

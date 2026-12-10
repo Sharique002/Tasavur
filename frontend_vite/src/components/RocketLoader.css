@@ -11,7 +11,7 @@
 
 .rocket-wrapper {
     position: relative;
-    animation: rocketFly 2s ease-in-out infinite;
+    animation: rocketFly 4s ease-in-out infinite;
 }
 
 .rocket {
@@ -41,7 +41,7 @@
 
 /* Rocket body pulse */
 .rocket-body {
-    animation: bodyPulse 1.5s ease-in-out infinite;
+    animation: bodyPulse 3s ease-in-out infinite;
 }
 
 @keyframes bodyPulse {
@@ -58,7 +58,7 @@
 
 /* Window glow */
 .rocket-window {
-    animation: windowGlow 1s ease-in-out infinite alternate;
+    animation: windowGlow 2s ease-in-out infinite alternate;
 }
 
 @keyframes windowGlow {
@@ -73,7 +73,7 @@
 
 /* Exhaust flames */
 .flame {
-    animation: flameFlicker 0.3s ease-in-out infinite alternate;
+    animation: flameFlicker 0.6s ease-in-out infinite alternate;
 }
 
 .flame-1 {
@@ -102,7 +102,7 @@
 
 /* Speed lines */
 .speed-line {
-    animation: speedLineMove 0.8s linear infinite;
+    animation: speedLineMove 1.6s linear infinite;
 }
 
 .speed-line-1 {
@@ -138,14 +138,14 @@
     font-size: 1.5rem;
     font-weight: 700;
     letter-spacing: 0.3em;
-    color: #2C3E50;
+    color: #ff7e20;
     display: flex;
     gap: 0.1em;
 }
 
 .loading-letter {
     display: inline-block;
-    animation: letterBounce 1.4s ease-in-out infinite;
+    animation: letterBounce 2.8s ease-in-out infinite;
 }
 
 @keyframes letterBounce {

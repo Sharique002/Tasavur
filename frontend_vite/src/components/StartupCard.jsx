@@ -3,11 +3,12 @@ import { useState } from 'react';
 
 /**
  * StartupCard Component
- * Dark themed card with glassmorphism, gradient borders, and hover effects
+ * Dark themed card with glassmorphism, animated shimmer border, floating orb, and hover effects
  */
 const StartupCard = ({ startup, isSelected, onSelect, showActions }) => {
   const navigate = useNavigate();
   const [imageError, setImageError] = useState(false);
+  const [mousePos, setMousePos] = useState({ x: 50, y: 50 });
 
   // Status badge styles for dark theme
   const statusStyles = {
@@ -29,15 +30,42 @@ const StartupCard = ({ startup, isSelected, onSelect, showActions }) => {
 
   const stage = stageConfig[startup.stage] || { emoji: '🔹', color: 'text-white' };
 
+  const handleMouseMove = (e) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    setMousePos({
+      x: ((e.clientX - rect.left) / rect.width) * 100,
+      y: ((e.clientY - rect.top) / rect.height) * 100,
+    });
+  };
+
   return (
     <div
-      className={`group relative bg-gradient-to-br from-white/10 to-white/5 backdrop-blur-sm rounded-2xl overflow-hidden border transition-all duration-300 hover:scale-[1.02] hover:shadow-2xl ${isSelected
-          ? 'border-accent-orange shadow-accent-orange/20 shadow-lg'
-          : 'border-white/10 hover:border-white/20'
+      className={`startup-card group relative bg-gradient-to-br from-[#231a30]/80 to-[#1e1528]/60 backdrop-blur-xl rounded-2xl overflow-hidden border transition-all duration-500 ease-out hover:shadow-2xl hover:shadow-[#DAC2E2]/10 ${isSelected
+        ? 'border-[#C4A8D4] shadow-[#C4A8D4]/20 shadow-lg'
+        : 'border-[#DAC2E2]/12 hover:border-[#DAC2E2]/30'
         }`}
+      onMouseMove={handleMouseMove}
+      style={{
+        '--mouse-x': `${mousePos.x}%`,
+        '--mouse-y': `${mousePos.y}%`,
+      }}
     >
-      {/* Hover Glow Effect */}
-      <div className="absolute inset-0 bg-gradient-to-br from-accent-orange/0 to-accent-cyan/0 group-hover:from-accent-orange/5 group-hover:to-accent-cyan/5 transition-all duration-500"></div>
+      {/* Animated shimmer border — travels around the card edge */}
+      <div className="startup-card-shimmer" />
+
+      {/* Mouse-follow radial glow */}
+      <div
+        className="absolute inset-0 opacity-0 group-hover:opacity-100 transition-opacity duration-700 pointer-events-none"
+        style={{
+          background: `radial-gradient(400px circle at var(--mouse-x) var(--mouse-y), rgba(218,194,226,0.08), transparent 60%)`,
+        }}
+      />
+
+      {/* Floating lilac orb — slowly drifts across the card bg */}
+      <div className="startup-card-orb" />
+
+      {/* Bottom accent bar that glows on hover */}
+      <div className="absolute bottom-0 left-0 right-0 h-[2px] bg-gradient-to-r from-transparent via-[#DAC2E2]/0 to-transparent group-hover:via-[#DAC2E2]/40 transition-all duration-700" />
 
       {/* Selection Checkbox (Admin only) */}
       {onSelect && (
@@ -49,12 +77,12 @@ const StartupCard = ({ startup, isSelected, onSelect, showActions }) => {
               onChange={onSelect}
               className="sr-only peer"
             />
-            <div className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-all ${isSelected
-                ? 'bg-accent-orange border-accent-orange'
-                : 'bg-white/5 border-white/30 hover:border-white/50'
+            <div className={`w-5 h-5 rounded border-2 flex items-center justify-center transition-all duration-300 ${isSelected
+              ? 'bg-[#C4A8D4] border-[#C4A8D4] scale-110'
+              : 'bg-white/5 border-[#DAC2E2]/30 hover:border-[#DAC2E2]/50 hover:scale-110'
               }`}>
               {isSelected && (
-                <svg className="w-3 h-3 text-white" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg className="w-3 h-3 text-white animate-[checkPop_0.3s_ease-out]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M5 13l4 4L19 7" />
                 </svg>
               )}
@@ -64,21 +92,21 @@ const StartupCard = ({ startup, isSelected, onSelect, showActions }) => {
       )}
 
       {/* Card Content */}
-      <div className="relative p-6">
+      <div className="relative p-6 z-[1]">
         {/* Header */}
         <div className="mb-4">
           <h3
-            className="text-xl font-bold text-white mb-2 group-hover:text-accent-orange transition-colors cursor-pointer"
+            className="text-xl font-bold text-white mb-2 group-hover:text-[#DAC2E2] transition-colors duration-400 cursor-pointer"
             onClick={() => navigate(`/startups/${startup._id}`)}
           >
             {startup.name}
           </h3>
           <div className="flex flex-wrap items-center gap-2">
-            <span className={`px-2.5 py-1 text-xs font-medium rounded-full border ${statusStyles[startup.status]}`}>
+            <span className={`px-2.5 py-1 text-xs font-medium rounded-full border transition-transform duration-300 group-hover:scale-105 ${statusStyles[startup.status]}`}>
               {startup.status}
             </span>
             <span className={`text-sm ${stage.color} flex items-center gap-1`}>
-              {stage.emoji} {startup.stage}
+              <span className="group-hover:animate-bounce inline-block">{stage.emoji}</span> {startup.stage}
             </span>
           </div>
         </div>
@@ -90,45 +118,39 @@ const StartupCard = ({ startup, isSelected, onSelect, showActions }) => {
 
         {/* Domain & Tags */}
         <div className="flex flex-wrap gap-2 mb-5">
-          <span className="px-3 py-1 bg-accent-orange/10 text-accent-orange text-xs font-medium rounded-full border border-accent-orange/20">
+          <span className="px-3 py-1 bg-[#DAC2E2]/10 text-[#DAC2E2] text-xs font-medium rounded-full border border-[#DAC2E2]/20 transition-all duration-300 group-hover:bg-[#DAC2E2]/15 group-hover:border-[#DAC2E2]/30">
             {startup.domain}
           </span>
           {startup.tags?.slice(0, 2).map((tag, index) => (
             <span
               key={index}
-              className="px-3 py-1 bg-white/5 text-white/60 text-xs font-medium rounded-full border border-white/10"
+              className="px-3 py-1 bg-[#DAC2E2]/5 text-white/60 text-xs font-medium rounded-full border border-[#DAC2E2]/10 transition-all duration-300 group-hover:bg-[#DAC2E2]/8"
+              style={{ transitionDelay: `${index * 50}ms` }}
             >
               {tag}
             </span>
           ))}
         </div>
 
-        {/* KPIs Grid */}
+        {/* KPIs Grid — staggered entrance on hover */}
         <div className="grid grid-cols-2 gap-3 mb-5">
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-white/40 mb-1">Revenue</p>
-            <p className="text-lg font-bold text-white">
-              ${(startup.kpis?.revenue || 0).toLocaleString()}
-            </p>
-          </div>
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-white/40 mb-1">Users</p>
-            <p className="text-lg font-bold text-white">
-              {(startup.kpis?.users || 0).toLocaleString()}
-            </p>
-          </div>
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-white/40 mb-1">Growth</p>
-            <p className="text-lg font-bold text-green-400">
-              +{startup.kpis?.growth || 0}%
-            </p>
-          </div>
-          <div className="bg-white/5 rounded-xl p-3 border border-white/5">
-            <p className="text-xs text-white/40 mb-1">Funding</p>
-            <p className="text-lg font-bold text-white">
-              ${(startup.kpis?.funding || 0).toLocaleString()}
-            </p>
-          </div>
+          {[
+            { label: 'Revenue', value: `$${(startup.kpis?.revenue || 0).toLocaleString()}`, color: 'text-white' },
+            { label: 'Users', value: (startup.kpis?.users || 0).toLocaleString(), color: 'text-white' },
+            { label: 'Growth', value: `+${startup.kpis?.growth || 0}%`, color: 'text-green-400' },
+            { label: 'Funding', value: `$${(startup.kpis?.funding || 0).toLocaleString()}`, color: 'text-white' },
+          ].map((kpi, i) => (
+            <div
+              key={kpi.label}
+              className="bg-[#DAC2E2]/5 rounded-xl p-3 border border-[#DAC2E2]/8 transition-all duration-500 group-hover:bg-[#DAC2E2]/8 group-hover:border-[#DAC2E2]/15 group-hover:translate-y-[-2px]"
+              style={{ transitionDelay: `${i * 60}ms` }}
+            >
+              <p className="text-xs text-[#DAC2E2]/50 mb-1">{kpi.label}</p>
+              <p className={`text-lg font-bold ${kpi.color}`}>
+                {kpi.value}
+              </p>
+            </div>
+          ))}
         </div>
 
         {/* Mentors */}
@@ -139,8 +161,9 @@ const StartupCard = ({ startup, isSelected, onSelect, showActions }) => {
               {startup.mentors.slice(0, 3).map((mentor, index) => (
                 <div
                   key={mentor._id || index}
-                  className="w-8 h-8 rounded-full bg-gradient-to-br from-accent-orange/30 to-accent-purple/30 border-2 border-[#0a0a0a] flex items-center justify-center"
+                  className="w-8 h-8 rounded-full bg-gradient-to-br from-[#C4A8D4]/30 to-[#DAC2E2]/30 border-2 border-[#1a1225] flex items-center justify-center transition-all duration-300 group-hover:scale-110 group-hover:-translate-y-0.5"
                   title={mentor.name}
+                  style={{ transitionDelay: `${index * 80}ms` }}
                 >
                   <span className="text-xs font-semibold text-white">
                     {mentor.name?.charAt(0).toUpperCase()}
@@ -148,7 +171,9 @@ const StartupCard = ({ startup, isSelected, onSelect, showActions }) => {
                 </div>
               ))}
               {startup.mentors.length > 3 && (
-                <div className="w-8 h-8 rounded-full border-2 border-[#0a0a0a] bg-white/10 flex items-center justify-center text-xs font-semibold text-white/60">
+                <div className="w-8 h-8 rounded-full border-2 border-[#1a1225] bg-[#DAC2E2]/10 flex items-center justify-center text-xs font-semibold text-white/60 transition-all duration-300 group-hover:scale-110"
+                  style={{ transitionDelay: '240ms' }}
+                >
                   +{startup.mentors.length - 3}
                 </div>
               )}
@@ -166,13 +191,13 @@ const StartupCard = ({ startup, isSelected, onSelect, showActions }) => {
 
         {/* Action Buttons */}
         {showActions && (
-          <div className="grid grid-cols-2 gap-3 pt-4 border-t border-white/10">
+          <div className="grid grid-cols-2 gap-3 pt-4 border-t border-[#DAC2E2]/10">
             <button
               onClick={(e) => {
                 e.stopPropagation();
                 navigate(`/startups/${startup._id}`);
               }}
-              className="px-4 py-2.5 text-sm font-medium text-white bg-white/5 border border-white/10 rounded-xl hover:bg-white/10 hover:border-white/20 transition-all"
+              className="px-4 py-2.5 text-sm font-medium text-white bg-[#DAC2E2]/8 border border-[#DAC2E2]/15 rounded-xl hover:bg-[#DAC2E2]/15 hover:border-[#DAC2E2]/25 transition-all duration-300 hover:translate-y-[-1px] hover:shadow-lg hover:shadow-[#DAC2E2]/10 active:translate-y-0 active:shadow-none"
             >
               View Details
             </button>
@@ -181,7 +206,7 @@ const StartupCard = ({ startup, isSelected, onSelect, showActions }) => {
                 e.stopPropagation();
                 navigate(`/mentor-request?startup=${startup._id}`);
               }}
-              className="px-4 py-2.5 text-sm font-medium text-accent-orange bg-accent-orange/10 border border-accent-orange/20 rounded-xl hover:bg-accent-orange/20 transition-all"
+              className="px-4 py-2.5 text-sm font-medium text-[#DAC2E2] bg-[#C4A8D4]/15 border border-[#C4A8D4]/25 rounded-xl hover:bg-[#C4A8D4]/25 transition-all duration-300 hover:translate-y-[-1px] hover:shadow-lg hover:shadow-[#C4A8D4]/10 active:translate-y-0 active:shadow-none"
             >
               Request Mentor
             </button>
@@ -191,19 +216,19 @@ const StartupCard = ({ startup, isSelected, onSelect, showActions }) => {
 
       {/* Pitch Deck Link */}
       {startup.pitchDeckUrl && (
-        <div className="px-6 pb-5 relative">
+        <div className="px-6 pb-5 relative z-[1]">
           <a
             href={startup.pitchDeckUrl}
             target="_blank"
             rel="noopener noreferrer"
             onClick={(e) => e.stopPropagation()}
-            className="text-xs text-accent-orange hover:text-orange-400 flex items-center gap-1 transition-colors"
+            className="text-xs text-[#DAC2E2] hover:text-white flex items-center gap-1 transition-all duration-300 hover:gap-2"
           >
             <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
             </svg>
             View Pitch Deck
-            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg className="w-3 h-3 transition-transform duration-300 group-hover:translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14" />
             </svg>
           </a>

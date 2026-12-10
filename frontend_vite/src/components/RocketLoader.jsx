@@ -86,13 +86,11 @@ const RocketLoader = ({ text = 'LOADING' }) => {
 
             {/* Loading Text */}
             <div className="loading-text">
-                <span className="loading-letter">{text.charAt(0)}</span>
-                <span className="loading-letter" style={{ animationDelay: '0.1s' }}>{text.charAt(1)}</span>
-                <span className="loading-letter" style={{ animationDelay: '0.2s' }}>{text.charAt(2)}</span>
-                <span className="loading-letter" style={{ animationDelay: '0.3s' }}>{text.charAt(3)}</span>
-                <span className="loading-letter" style={{ animationDelay: '0.4s' }}>{text.charAt(4)}</span>
-                <span className="loading-letter" style={{ animationDelay: '0.5s' }}>{text.charAt(5)}</span>
-                <span className="loading-letter" style={{ animationDelay: '0.6s' }}>{text.charAt(6)}</span>
+                {text.split('').map((letter, i) => (
+                    <span key={i} className="loading-letter" style={{ animationDelay: `${i * 0.1}s` }}>
+                        {letter}
+                    </span>
+                ))}
             </div>
         </div>
     );

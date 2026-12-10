@@ -1,0 +1,139 @@
+/* ============================================
+   ADMIN FLOATING BACKGROUND ICONS
+   Iconic elements that drift in patterns
+   ============================================ */
+
+.admin-bg-icons {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    overflow: hidden;
+}
+
+.admin-bg-icon {
+    position: absolute;
+    opacity: 0.45;
+    will-change: transform, opacity;
+    line-height: 1;
+    user-select: none;
+}
+
+/* ============================================
+   DRIFT PATHS — 4 unique organic motions
+   ============================================ */
+
+/* Path 1: gentle diagonal float */
+@keyframes driftPath1 {
+
+    0%,
+    100% {
+        transform: translate(0, 0) rotate(0deg) scale(1);
+        opacity: 0.3;
+    }
+
+    20% {
+        transform: translate(30px, -40px) rotate(15deg) scale(1.1);
+        opacity: 0.55;
+    }
+
+    40% {
+        transform: translate(60px, -20px) rotate(-10deg) scale(1);
+        opacity: 0.4;
+    }
+
+    60% {
+        transform: translate(25px, 30px) rotate(20deg) scale(1.15);
+        opacity: 0.6;
+    }
+
+    80% {
+        transform: translate(-15px, 10px) rotate(-5deg) scale(1);
+        opacity: 0.3;
+    }
+}
+
+/* Path 2: circular orbit */
+@keyframes driftPath2 {
+
+    0%,
+    100% {
+        transform: translate(0, 0) rotate(0deg);
+        opacity: 0.3;
+    }
+
+    25% {
+        transform: translate(40px, -30px) rotate(90deg);
+        opacity: 0.55;
+    }
+
+    50% {
+        transform: translate(20px, -60px) rotate(180deg);
+        opacity: 0.4;
+    }
+
+    75% {
+        transform: translate(-20px, -30px) rotate(270deg);
+        opacity: 0.6;
+    }
+}
+
+/* Path 3: slow vertical wave */
+@keyframes driftPath3 {
+
+    0%,
+    100% {
+        transform: translate(0, 0) scale(1);
+        opacity: 0.3;
+    }
+
+    15% {
+        transform: translate(-20px, -50px) scale(1.1);
+        opacity: 0.5;
+    }
+
+    35% {
+        transform: translate(15px, -80px) scale(0.95);
+        opacity: 0.3;
+    }
+
+    55% {
+        transform: translate(-10px, -40px) scale(1.1);
+        opacity: 0.6;
+    }
+
+    75% {
+        transform: translate(25px, -15px) scale(1);
+        opacity: 0.4;
+    }
+}
+
+/* Path 4: horizontal pendulum */
+@keyframes driftPath4 {
+
+    0%,
+    100% {
+        transform: translate(0, 0) rotate(0deg);
+        opacity: 0.3;
+    }
+
+    20% {
+        transform: translate(-40px, 20px) rotate(-15deg);
+        opacity: 0.55;
+    }
+
+    40% {
+        transform: translate(-70px, -10px) rotate(10deg);
+        opacity: 0.4;
+    }
+
+    60% {
+        transform: translate(-30px, -30px) rotate(-20deg);
+        opacity: 0.6;
+    }
+
+    80% {
+        transform: translate(10px, -10px) rotate(5deg);
+        opacity: 0.4;
+    }
+}
