@@ -1,28 +1,33 @@
 import { useState, useEffect } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import {
     RocketLaunchIcon,
     ClockIcon,
     CheckCircleIcon,
     MagnifyingGlassIcon,
-    EyeIcon,
-    ChartBarIcon,
     UserGroupIcon,
-    CurrencyDollarIcon,
-    ArrowLeftIcon
+    CalendarDaysIcon,
+    XMarkIcon,
+    TrashIcon,
+    ArrowTopRightOnSquareIcon,
+    EnvelopeIcon,
+    PhoneIcon,
+    GlobeAltIcon,
+    ExclamationTriangleIcon
 } from '@heroicons/react/24/outline';
 import toast from 'react-hot-toast';
 import { startupAPI, handleAPIError } from '../services/api';
 import useAuthStore from '../store/authStore';
-import tasavurLogo from '../assets/logo.jpg';
+import AdminLayout from '../components/AdminLayout';
+import AdminControls from '../components/AdminControls';
 import RocketLoader from '../components/RocketLoader';
 
 /**
- * Admin Startups Management - Clean Light Theme
+ * Admin Startups Management - Staking AI Theme
  */
 const AdminStartups = () => {
     const navigate = useNavigate();
-    const { user, logout } = useAuthStore();
+    const { logout } = useAuthStore();
 
     const [loading, setLoading] = useState(true);
     const [startups, setStartups] = useState([]);
@@ -32,7 +37,9 @@ const AdminStartups = () => {
     const [currentPage, setCurrentPage] = useState(1);
     const [totalPages, setTotalPages] = useState(1);
     const [selectedStartups, setSelectedStartups] = useState([]);
-    const [actionLoading, setActionLoading] = useState(false);
+    const [isAllSelected, setIsAllSelected] = useState(false);
+
+
 
     const [stats, setStats] = useState({
         total: 0,
@@ -50,34 +57,34 @@ const AdminStartups = () => {
         fetchStartups();
     }, [currentPage, statusFilter, domainFilter]);
 
+    useEffect(() => {
+        const timer = setTimeout(() => {
+            if (searchQuery) fetchStartups();
+            else if (searchQuery === '' && !loading) fetchStartups();
+        }, 500);
+        return () => clearTimeout(timer);
+    }, [searchQuery]);
+
     const fetchStartups = async () => {
         try {
             setLoading(true);
+            const params = {
+                page: currentPage,
+                limit: 10,
+                status: statusFilter !== 'all' ? statusFilter : undefined,
+                domain: domainFilter !== 'all' ? domainFilter : undefined,
+                search: searchQuery || undefined
+            };
 
-            const params = { page: currentPage, limit: 12 };
-            if (statusFilter !== 'all') params.status = statusFilter;
-            if (domainFilter !== 'all') params.domain = domainFilter;
-
-            const response = await startupAPI.getAll(params);
-            setStartups(response.data.data || []);
-            setTotalPages(response.data.totalPages || 1);
-
-            // Fetch stats
-            const [pendingRes, approvedRes, activeRes, rejectedRes] = await Promise.all([
-                startupAPI.getAll({ status: 'Pending', limit: 1 }),
-                startupAPI.getAll({ status: 'Approved', limit: 1 }),
-                startupAPI.getAll({ status: 'Active', limit: 1 }),
-                startupAPI.getAll({ status: 'Rejected', limit: 1 })
+            const [response] = await Promise.all([
+                startupAPI.getStartups(params),
+                new Promise(r => setTimeout(r, 1000))
             ]);
+            const { data, stats: apiStats, pagination } = response.data;
 
-            const getTotal = (res) => res.data.pagination?.total || res.data.count || 0;
-
-            setStats({
-                total: getTotal(pendingRes) + getTotal(approvedRes) + getTotal(activeRes) + getTotal(rejectedRes),
-                pending: getTotal(pendingRes),
-                approved: getTotal(approvedRes),
-                active: getTotal(activeRes)
-            });
+            setStartups(data || []);
+            setStats(apiStats || { total: 0, pending: 0, approved: 0, active: 0 });
+            setTotalPages(pagination?.pages || 1);
         } catch (error) {
             toast.error(handleAPIError(error));
         } finally {
@@ -85,271 +92,240 @@ const AdminStartups = () => {
         }
     };
 
-    const filteredStartups = startups.filter(startup => {
-        if (!searchQuery) return true;
-        const search = searchQuery.toLowerCase();
-        return (
-            startup.name?.toLowerCase().includes(search) ||
-            startup.shortDesc?.toLowerCase().includes(search) ||
-            startup.domain?.toLowerCase().includes(search)
-        );
-    });
-
-    const handleStatusUpdate = async (startupId, newStatus) => {
-        try {
-            setActionLoading(true);
-            await startupAPI.updateStatus(startupId, { status: newStatus });
-            toast.success(`Startup ${newStatus.toLowerCase()} successfully`);
-            fetchStartups();
-        } catch (error) {
-            toast.error(handleAPIError(error));
-        } finally {
-            setActionLoading(false);
+    const handleSelectAll = (e) => {
+        const checked = e.target.checked;
+        setIsAllSelected(checked);
+        if (checked) {
+            setSelectedStartups(startups.map(s => s._id));
+        } else {
+            setSelectedStartups([]);
         }
     };
 
+    const toggleStartupSelection = (id) => {
+        setSelectedStartups(prev => {
+            if (prev.includes(id)) {
+                return prev.filter(item => item !== id);
+            } else {
+                return [...prev, id];
+            }
+        });
+    };
+
+
+
+    const allStatuses = ['Pending', 'Approved', 'Active', 'Rejected', 'Graduated', 'Inactive'];
+
     const getStatusBadge = (status) => {
         const styles = {
-            'Pending': 'admin-badge-warning',
-            'Approved': 'admin-badge-info',
-            'Active': 'admin-badge-success',
-            'Rejected': 'admin-badge-error'
+            'Pending': 'text-yellow-500 bg-yellow-500/10 border-yellow-500/20',
+            'Approved': 'text-[#ff7e20] bg-[#ff7e20]/10 border-[#ff7e20]/20',
+            'Active': 'text-green-500 bg-green-500/10 border-green-500/20',
+            'Rejected': 'text-red-500 bg-red-500/10 border-red-500/20',
+            'Graduated': 'text-blue-500 bg-blue-500/10 border-blue-500/20',
+            'Inactive': 'text-gray-500 bg-gray-500/10 border-gray-500/20'
         };
-        return styles[status] || 'admin-badge-default';
+        return styles[status] || 'text-white/40 bg-white/5 border-white/10';
     };
 
     const statCards = [
         { title: 'Total Startups', value: stats.total, icon: RocketLaunchIcon },
         { title: 'Pending Review', value: stats.pending, icon: ClockIcon },
         { title: 'Approved', value: stats.approved, icon: CheckCircleIcon },
-        { title: 'Active', value: stats.active, icon: ChartBarIcon }
+        { title: 'Active Portfolio', value: stats.active, icon: UserGroupIcon }
     ];
 
     if (loading && startups.length === 0) {
         return (
-            <div className="admin-page flex items-center justify-center">
-                <RocketLoader text="LOADING" />
-            </div>
+            <AdminLayout>
+                <div className="h-[60vh] flex items-center justify-center">
+                    <RocketLoader text="FETCHING" />
+                </div>
+            </AdminLayout>
         );
     }
 
     return (
-        <div className="admin-page">
-            {/* Floating Orbs Background */}
-            <div className="admin-floating-orbs">
-                <div className="admin-orb admin-orb-1"></div>
-                <div className="admin-orb admin-orb-2"></div>
-                <div className="admin-orb admin-orb-3"></div>
-            </div>
-
-            {/* Content Wrapper */}
-            <div className="admin-content">
-                {/* Navigation */}
-                <nav className="admin-nav">
-                    <div className="max-w-7xl mx-auto px-6 py-4">
-                        <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-6">
-                                <Link to="/" className="flex items-center gap-3">
-                                    <img src={tasavurLogo} alt="Tasavur" className="w-10 h-10 rounded-full object-cover" />
-                                    <span className="text-xl font-bold text-black">Tasavur</span>
-                                </Link>
-                                <div className="hidden md:flex items-center gap-6">
-                                    <Link to="/dashboard" className="admin-nav-link">Dashboard</Link>
-                                    <Link to="/admin/startups" className="admin-nav-link active">Manage Startups</Link>
-                                    <Link to="/mentorship" className="admin-nav-link">Mentorship</Link>
-                                </div>
-                            </div>
-                            <div className="flex items-center gap-4">
-                                <span className="text-sm text-gray-600">{user?.name}</span>
-                                <span className="px-3 py-1 bg-black text-white text-xs font-medium rounded-full">admin</span>
-                                <button onClick={logout} className="admin-btn admin-btn-secondary">Logout</button>
-                            </div>
-                        </div>
-                    </div>
-                </nav>
-
+        <AdminLayout>
+            <div className="admin-stagger">
                 {/* Header */}
-                <div className="border-b border-gray-100">
-                    <div className="max-w-7xl mx-auto px-6 py-8">
-                        <Link to="/dashboard" className="inline-flex items-center text-gray-500 hover:text-black mb-4 text-sm">
-                            <ArrowLeftIcon className="w-4 h-4 mr-1" />
-                            Back to Dashboard
-                        </Link>
-                        <h1 className="admin-title">Manage Startups</h1>
-                        <p className="admin-subtitle">View, approve, and manage all startups in the platform</p>
+                <div className="flex items-center justify-between mb-10">
+                    <div>
+                        <h1 className="admin-title uppercase tracking-tight">Startup Portfolio</h1>
+                        <p className="admin-subtitle text-xs uppercase tracking-widest font-bold text-white/20">Manage and track all registered ventures</p>
                     </div>
                 </div>
 
-                {/* Content */}
-                <div className="max-w-7xl mx-auto px-6 py-8">
-                    {/* Stats */}
-                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8 admin-stagger">
-                        {statCards.map((stat, index) => (
-                            <div key={index} className="admin-stat-card">
-                                <div className="flex items-center gap-3 mb-3">
-                                    <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-purple-100 to-blue-100 flex items-center justify-center">
-                                        <stat.icon className="w-5 h-5 text-purple-600" />
+                {/* Stats Grid */}
+                <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-12">
+                    {statCards.map((stat, index) => (
+                        <div key={index} className="admin-card group hover:scale-[1.02] transition-transform cursor-pointer">
+                            <div className="flex items-start justify-between">
+                                <div className="p-3 rounded-lg bg-white/5 text-[#ff7e20] group-hover:bg-[#ff7e20]/10 transition-colors">
+                                    <stat.icon className="w-5 h-5" />
+                                </div>
+                            </div>
+                            <div className="mt-4">
+                                <p className="text-[10px] uppercase tracking-widest font-black text-white/20">{stat.title}</p>
+                                <p className="text-2xl font-bold mt-1 text-white">{stat.value.toLocaleString()}</p>
+                            </div>
+                        </div>
+                    ))}
+                </div>
+
+                {/* Filters Bar */}
+                <div className="admin-card mb-8">
+                    <div className="flex flex-col lg:flex-row gap-6 items-start lg:items-center justify-between">
+                        <div className="relative flex-1 max-w-md">
+                            <MagnifyingGlassIcon className="w-4 h-4 absolute left-4 top-1/2 -translate-y-1/2 text-white/20" />
+                            <input
+                                type="text"
+                                placeholder="       Search by name, founder or domain..."
+                                value={searchQuery}
+                                onChange={(e) => setSearchQuery(e.target.value)}
+                                className="admin-input pl-12 py-3 text-xs"
+                            />
+                        </div>
+                        <div className="flex gap-4">
+                            <select
+                                value={statusFilter}
+                                onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
+                                className="admin-select text-xs font-bold uppercase tracking-widest"
+                            >
+                                <option value="all">All Status</option>
+                                <option value="Pending">Pending</option>
+                                <option value="Approved">Approved</option>
+                                <option value="Active">Active</option>
+                                <option value="Rejected">Rejected</option>
+                            </select>
+                            <select
+                                value={domainFilter}
+                                onChange={(e) => { setDomainFilter(e.target.value); setCurrentPage(1); }}
+                                className="admin-select text-xs font-bold uppercase tracking-widest"
+                            >
+                                <option value="all">All Domains</option>
+                                {domains.map(d => <option key={d} value={d}>{d}</option>)}
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                {/* Bulk Actions */}
+                {selectedStartups.length > 0 && (
+                    <div className="mb-6 animate-in slide-in-from-top-4 duration-300">
+                        <AdminControls
+                            selectedCount={selectedStartups.length}
+                            selectedStartups={selectedStartups}
+                            onActionComplete={() => {
+                                fetchStartups();
+                                setSelectedStartups([]);
+                                setIsAllSelected(false);
+                            }}
+                            onSelectAll={handleSelectAll}
+                            allSelected={isAllSelected}
+                        />
+                    </div>
+                )}
+
+                {/* Listing */}
+                <div className="flex flex-col gap-3 mb-8">
+                    {startups.length > 0 ? (
+                        <>
+                            <div className="flex items-center px-5 py-2 text-xs uppercase tracking-widest font-black text-white/20">
+                                <div className="w-10">Select</div>
+                                <div className="flex-1">Startup Information</div>
+                                <div className="flex items-center gap-12 px-8 border-white/5">
+                                    <div className="w-32">Start Date</div>
+                                    <div className="w-32">Domain</div>
+                                </div>
+                                <div className="w-24 text-right">Actions</div>
+                            </div>
+                            {startups.map((startup) => (
+                                <div key={startup._id} className="bg-[#1c1c1c] rounded-lg p-5 flex items-center justify-between group hover:bg-[#222222] transition-colors border border-white/5">
+                                    <div className="flex items-center gap-5 flex-1 min-w-0">
+                                        <input
+                                            type="checkbox"
+                                            checked={selectedStartups.includes(startup._id)}
+                                            onChange={() => toggleStartupSelection(startup._id)}
+                                            className="w-4 h-4 rounded border-white/10 bg-transparent text-[#ff7e20] focus:ring-[#ff7e20] cursor-pointer"
+                                        />
+                                        <div className="w-10 h-10 rounded-lg bg-white/5 flex items-center justify-center shrink-0">
+                                            <RocketLaunchIcon className="w-5 h-5 text-white/20 group-hover:text-[#ff7e20] transition-colors" />
+                                        </div>
+                                        <div className="min-w-0 flex-1">
+                                            <div className="flex items-center gap-3 mb-1">
+                                                <h3 className="text-sm font-bold text-white truncate">{startup.name}</h3>
+                                                <span className={`text-[9px] px-2 py-0.5 rounded-full border font-black uppercase tracking-widest ${getStatusBadge(startup.status)}`}>
+                                                    {startup.status}
+                                                </span>
+                                            </div>
+                                            <p className="text-[11px] text-white/40 truncate line-clamp-1">{startup.shortDesc}</p>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-12 px-8 border-l border-white/5">
+                                        <div className="flex flex-col gap-1 w-32">
+                                            <p className="text-[10px] text-white/20 uppercase font-bold">Start Date</p>
+                                            <p className="text-xs text-white/60 font-medium">
+                                                {new Date(startup.createdAt).toLocaleDateString(undefined, { day: '2-digit', month: 'short', year: 'numeric' })}
+                                            </p>
+                                        </div>
+                                        <div className="flex flex-col gap-1 w-32">
+                                            <p className="text-[10px] text-white/20 uppercase font-bold">Domain</p>
+                                            <p className="text-xs text-[#ff7e20] font-bold">{startup.domain}</p>
+                                        </div>
+                                    </div>
+
+                                    <div className="flex items-center gap-3 ml-6">
+                                        <button
+                                            onClick={() => navigate(`/admin/startups/${startup._id}/manage`)}
+                                            className="admin-btn-orange text-[10px] uppercase tracking-widest py-1.5 px-6"
+                                        >
+                                            Manage
+                                        </button>
                                     </div>
                                 </div>
-                                <p className="text-sm text-gray-500">{stat.title}</p>
-                                <p className="text-3xl font-bold text-black admin-stat-value">{stat.value}</p>
-                            </div>
-                        ))}
-                    </div>
-
-                    {/* Filters */}
-                    <div className="admin-card mb-6">
-                        <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between">
-                            <div className="relative flex-1 max-w-md">
-                                <MagnifyingGlassIcon className="w-5 h-5 absolute left-4 top-1/2 -translate-y-1/2 text-gray-400" />
-                                <input
-                                    type="text"
-                                    placeholder="Search startups..."
-                                    value={searchQuery}
-                                    onChange={(e) => setSearchQuery(e.target.value)}
-                                    className="admin-input pl-12"
-                                />
-                            </div>
-                            <div className="flex gap-3">
-                                <select
-                                    value={statusFilter}
-                                    onChange={(e) => { setStatusFilter(e.target.value); setCurrentPage(1); }}
-                                    className="admin-select"
-                                >
-                                    <option value="all">All Status</option>
-                                    <option value="Pending">Pending</option>
-                                    <option value="Approved">Approved</option>
-                                    <option value="Active">Active</option>
-                                    <option value="Rejected">Rejected</option>
-                                </select>
-                                <select
-                                    value={domainFilter}
-                                    onChange={(e) => { setDomainFilter(e.target.value); setCurrentPage(1); }}
-                                    className="admin-select"
-                                >
-                                    <option value="all">All Domains</option>
-                                    {domains.map(d => <option key={d} value={d}>{d}</option>)}
-                                </select>
-                            </div>
+                            ))}
+                        </>
+                    ) : (
+                        <div className="bg-[#141414] border border-dashed border-white/10 rounded-xl py-20 flex flex-col items-center justify-center">
+                            <RocketLaunchIcon className="w-12 h-12 text-white/5 mb-4" />
+                            <p className="text-xs font-bold uppercase tracking-widest text-white/20">No matching ventures found</p>
                         </div>
-                    </div>
+                    )}
+                </div>
 
-                    {/* Startups List */}
-                    <div className="admin-section">
-                        <div className="admin-section-content p-0">
-                            {filteredStartups.length > 0 ? (
-                                <div className="divide-y divide-gray-100">
-                                    {filteredStartups.map((startup) => (
-                                        <div key={startup._id} className="px-6 py-5 admin-list-item">
-                                            <div className="flex items-start gap-4">
-                                                <div className="admin-avatar admin-avatar-lg bg-gray-100">
-                                                    {startup.name?.charAt(0) || 'S'}
-                                                </div>
-                                                <div className="flex-1 min-w-0">
-                                                    <div className="flex items-center gap-3 mb-1">
-                                                        <h3 className="font-semibold text-black text-lg">{startup.name}</h3>
-                                                        <span className={`admin-badge ${getStatusBadge(startup.status)}`}>
-                                                            {startup.status}
-                                                        </span>
-                                                    </div>
-                                                    <p className="text-gray-500 text-sm mb-3 line-clamp-1">{startup.shortDesc}</p>
-                                                    <div className="flex flex-wrap items-center gap-4 text-sm text-gray-400">
-                                                        <span className="flex items-center gap-1">
-                                                            <RocketLaunchIcon className="w-4 h-4" />
-                                                            {startup.domain}
-                                                        </span>
-                                                        <span>{startup.stage}</span>
-                                                        {startup.founder && (
-                                                            <span className="flex items-center gap-1">
-                                                                <UserGroupIcon className="w-4 h-4" />
-                                                                {startup.founder.name}
-                                                            </span>
-                                                        )}
-                                                        <span>
-                                                            {new Date(startup.createdAt).toLocaleDateString('en-US', {
-                                                                month: 'short', day: 'numeric', year: 'numeric'
-                                                            })}
-                                                        </span>
-                                                    </div>
-                                                </div>
-                                                <div className="flex items-center gap-2">
-                                                    <button
-                                                        onClick={() => navigate(`/startups/${startup._id}`)}
-                                                        className="admin-btn admin-btn-ghost"
-                                                    >
-                                                        <EyeIcon className="w-4 h-4 mr-1 inline" />
-                                                        View
-                                                    </button>
-                                                    {startup.status === 'Pending' && (
-                                                        <>
-                                                            <button
-                                                                onClick={() => handleStatusUpdate(startup._id, 'Approved')}
-                                                                disabled={actionLoading}
-                                                                className="admin-btn admin-btn-success"
-                                                            >
-                                                                Approve
-                                                            </button>
-                                                            <button
-                                                                onClick={() => handleStatusUpdate(startup._id, 'Rejected')}
-                                                                disabled={actionLoading}
-                                                                className="admin-btn admin-btn-danger"
-                                                            >
-                                                                Reject
-                                                            </button>
-                                                        </>
-                                                    )}
-                                                    {startup.status === 'Approved' && (
-                                                        <button
-                                                            onClick={() => handleStatusUpdate(startup._id, 'Active')}
-                                                            disabled={actionLoading}
-                                                            className="admin-btn admin-btn-primary"
-                                                        >
-                                                            Activate
-                                                        </button>
-                                                    )}
-                                                </div>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            ) : (
-                                <div className="admin-empty-state">
-                                    <RocketLaunchIcon className="admin-empty-state-icon" />
-                                    <p className="admin-empty-state-title">No startups found</p>
-                                    <p className="admin-empty-state-text">
-                                        {searchQuery || statusFilter !== 'all' || domainFilter !== 'all'
-                                            ? 'Try adjusting your filters'
-                                            : 'No startups registered yet'}
-                                    </p>
-                                </div>
-                            )}
-                        </div>
-                    </div>
-
-                    {/* Pagination */}
-                    {totalPages > 1 && (
-                        <div className="flex items-center justify-center gap-2 mt-8">
+                {/* Pagination */}
+                {totalPages > 1 && (
+                    <div className="flex items-center justify-between border-t border-white/5 pt-8">
+                        <p className="text-[10px] uppercase tracking-widest font-black text-white/20">
+                            Page {currentPage} of {totalPages}
+                        </p>
+                        <div className="flex gap-2">
                             <button
                                 onClick={() => setCurrentPage(p => Math.max(1, p - 1))}
                                 disabled={currentPage === 1}
-                                className="admin-btn admin-btn-secondary disabled:opacity-50"
+                                className="px-4 py-2 text-[10px] uppercase tracking-widest font-black text-white/40 hover:text-white disabled:opacity-20 transition-all border border-white/5 rounded-lg"
                             >
                                 Previous
                             </button>
-                            <span className="text-gray-500 px-4">Page {currentPage} of {totalPages}</span>
                             <button
                                 onClick={() => setCurrentPage(p => Math.min(totalPages, p + 1))}
                                 disabled={currentPage === totalPages}
-                                className="admin-btn admin-btn-secondary disabled:opacity-50"
+                                className="px-4 py-2 text-[10px] uppercase tracking-widest font-black text-white/40 hover:text-white disabled:opacity-20 transition-all border border-white/5 rounded-lg"
                             >
                                 Next
                             </button>
                         </div>
-                    )}
-                </div>
-                {/* End admin-content */}
+                    </div>
+                )}
             </div>
-        </div>
+
+            {/* ============================================================= */}
+            {/* MANAGE SLIDE-OVER PANEL                                       */}
+            {/* ============================================================= */}
+
+        </AdminLayout>
     );
 };
 
