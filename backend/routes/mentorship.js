@@ -6,7 +6,7 @@ const Mentor = require('../models/Mentor');
 const Startup = require('../models/Startup');
 const Notification = require('../models/Notification');
 const { protect, authorize } = require('../middleware/auth');
-const { matchMentors, getAIRecommendationSummary } = require('../services/matchingService');
+const { matchMentors, getAIRecommendationSummary, generateRuleBasedAnalysis } = require('../services/matchingService');
 
 /**
  * Mentorship Routes
@@ -56,6 +56,7 @@ const sendNotification = async (recipientId, type, title, message, relatedModel,
  */
 router.get('/mentors', protect, async (req, res) => {
   try {
+    console.log(`👤 GET /api/mentorship/mentors - User: ${req.user.email} (Role: ${req.user.role})`);
     const { domain, expertise, availability, search, page = 1, limit = 10 } = req.query;
 
     const filter = { isActive: true };
@@ -236,23 +237,41 @@ router.post(
         status: 'Pending',
       });
 
-      // Trigger mentor matching
+      // Trigger AI-powered mentor matching
       const mentors = await Mentor.find({
         isActive: true,
         availability: { $ne: 'Unavailable' },
       });
 
+      // Fetch past requests for success rate calculation
+      let pastRequests = [];
+      try {
+        pastRequests = await MentorshipRequest.find({
+          status: { $in: ['Completed', 'Cancelled', 'Scheduled'] },
+        }).select('selectedMentor status domains').lean();
+      } catch (e) {
+        console.warn('Could not fetch past requests for matching:', e.message);
+      }
+
+      let aiAnalysis = null;
+
       if (mentors.length > 0) {
         try {
-          const matches = await matchMentors(request, mentors);
+          const result = await matchMentors(request, mentors, {
+            startup,
+            pastRequests,
+            includeAI: true,
+          });
+
+          const matches = result.matches || [];
+          aiAnalysis = result.aiAnalysis || null;
 
           // Store top matches (limit to 10)
           request.matchedMentors = matches.slice(0, 10);
 
-          // Get AI recommendation if available
-          const aiSummary = await getAIRecommendationSummary(request, matches);
-          if (aiSummary) {
-            request.notes = aiSummary;
+          // Store AI summary in notes
+          if (aiAnalysis?.summary) {
+            request.notes = aiAnalysis.summary;
           }
 
           if (matches.length > 0) {
@@ -284,7 +303,10 @@ router.post(
       res.status(201).json({
         success: true,
         message: 'Mentorship request created successfully',
-        data: request,
+        data: {
+          request,
+          aiAnalysis,
+        },
       });
 
     } catch (error) {
@@ -305,6 +327,7 @@ router.post(
  */
 router.get('/requests', protect, async (req, res) => {
   try {
+    console.log(`👤 GET /api/mentorship/requests - User: ${req.user.email} (Role: ${req.user.role})`);
     const { status, page = 1, limit = 10 } = req.query;
 
     let filter = {};
@@ -735,6 +758,170 @@ router.post(
       res.status(500).json({
         success: false,
         message: error.message || 'Error cancelling request',
+      });
+    }
+  }
+);
+
+// =============================================================================
+// AI INSIGHTS ROUTES
+// =============================================================================
+
+/**
+ * @route   GET /api/mentorship/requests/:id/ai-insights
+ * @desc    Get AI-powered insights for a mentorship request
+ * @access  Protected
+ */
+router.get(
+  '/requests/:id/ai-insights',
+  protect,
+  [param('id').isMongoId().withMessage('Invalid request ID')],
+  async (req, res) => {
+    try {
+      const errors = validationResult(req);
+      if (!errors.isEmpty()) {
+        return res.status(400).json({
+          success: false,
+          errors: formatErrors(errors),
+        });
+      }
+
+      const request = await MentorshipRequest.findById(req.params.id)
+        .populate('startup', 'name domain stage')
+        .populate('matchedMentors.mentor', 'name expertise rating avatar bio company experience domains sessionsCompleted availability');
+
+      if (!request) {
+        return res.status(404).json({
+          success: false,
+          message: 'Request not found',
+        });
+      }
+
+      // Build match data from stored matchedMentors
+      const topMatches = (request.matchedMentors || []).map(m => ({
+        mentorData: m.mentor ? {
+          _id: m.mentor._id,
+          name: m.mentor.name,
+          expertise: m.mentor.expertise,
+          domains: m.mentor.domains,
+          bio: m.mentor.bio,
+          rating: m.mentor.rating,
+          sessionsCompleted: m.mentor.sessionsCompleted,
+          availability: m.mentor.availability,
+          company: m.mentor.company,
+          experience: m.mentor.experience,
+        } : {},
+        score: m.score || 0,
+        skillMatchScore: m.skillMatchScore || 0,
+        domainMatchScore: m.domainMatchScore || 0,
+        stageScore: m.availabilityScore || 50,
+        capacityScore: 50,
+        missingSkills: [],
+      }));
+
+      // Generate fresh AI analysis
+      const { generateAIMatchAnalysis } = require('../services/matchingService');
+      const aiAnalysis = await generateAIMatchAnalysis(request, topMatches, request.startup);
+
+      res.status(200).json({
+        success: true,
+        data: {
+          requestId: request._id,
+          topic: request.topic,
+          aiAnalysis,
+          matchCount: topMatches.length,
+        },
+      });
+
+    } catch (error) {
+      console.error('AI insights error:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Error generating AI insights',
+      });
+    }
+  }
+);
+
+/**
+ * @route   POST /api/mentorship/ai-rematch
+ * @desc    Re-run AI matching for a request with updated criteria
+ * @access  Protected (Founders)
+ */
+router.post(
+  '/ai-rematch',
+  protect,
+  authorize('founder', 'admin'),
+  [
+    body('requestId').isMongoId().withMessage('Invalid request ID'),
+    body('adjustedSkills').optional().isArray().withMessage('Skills must be an array'),
+    body('adjustedDomains').optional().isArray().withMessage('Domains must be an array'),
+  ],
+  async (req, res) => {
+    try {
+      const errors = validationResult(req);
+      if (!errors.isEmpty()) {
+        return res.status(400).json({
+          success: false,
+          errors: formatErrors(errors),
+        });
+      }
+
+      const request = await MentorshipRequest.findById(req.body.requestId);
+      if (!request) {
+        return res.status(404).json({
+          success: false,
+          message: 'Request not found',
+        });
+      }
+
+      const startup = await Startup.findById(request.startup);
+
+      // Use adjusted criteria or fall back to original
+      const adjustedRequest = {
+        ...request.toObject(),
+        skills: req.body.adjustedSkills || request.skills,
+        domains: req.body.adjustedDomains || request.domains,
+      };
+
+      const mentors = await Mentor.find({
+        isActive: true,
+        availability: { $ne: 'Unavailable' },
+      });
+
+      const pastRequests = await MentorshipRequest.find({
+        status: { $in: ['Completed', 'Cancelled', 'Scheduled'] },
+      }).select('selectedMentor status domains').lean();
+
+      const result = await matchMentors(adjustedRequest, mentors, {
+        startup,
+        pastRequests,
+        includeAI: true,
+      });
+
+      // Update stored matches
+      request.matchedMentors = result.matches.slice(0, 10);
+      if (result.aiAnalysis?.summary) {
+        request.notes = result.aiAnalysis.summary;
+      }
+      await request.save();
+
+      await request.populate('matchedMentors.mentor', 'name expertise rating avatar');
+
+      res.status(200).json({
+        success: true,
+        message: 'AI re-matching completed',
+        data: {
+          request,
+          aiAnalysis: result.aiAnalysis,
+        },
+      });
+
+    } catch (error) {
+      console.error('AI rematch error:', error);
+      res.status(500).json({
+        success: false,
+        message: 'Error re-matching mentors',
       });
     }
   }

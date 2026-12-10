@@ -104,6 +104,16 @@ const mentorshipRequestSchema = new mongoose.Schema(
       availabilityScore: Number,
       ratingScore: Number,
       semanticScore: Number,
+      stageScore: Number,
+      capacityScore: Number,
+      successScore: Number,
+      reliabilityLevel: String,
+      stageExplanation: String,
+      matchedSkills: [{
+        skill: String,
+        type: { type: String, enum: ['exact', 'synonym', 'partial'] },
+      }],
+      missingSkills: [String],
       status: {
         type: String,
         enum: ['Suggested', 'Accepted', 'Declined', 'Pending'],
