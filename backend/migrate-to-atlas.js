@@ -3,11 +3,12 @@
  * Migrates all data from local database to Atlas cloud database
  */
 
+require('dotenv').config();
 const mongoose = require('mongoose');
 
-// Connection URIs
-const LOCAL_URI = 'mongodb://localhost:27017/business-incubator';
-const ATLAS_URI = 'mongodb+srv://Sharique:Sharique022@cluster0.ugjk9bj.mongodb.net/business-incubator?retryWrites=true&w=majority&appName=Cluster0';
+// Connection URIs (configured via environment variables)
+const LOCAL_URI = process.env.LOCAL_MONGODB_URI || 'mongodb://localhost:27017/business-incubator';
+const ATLAS_URI = process.env.ATLAS_MONGODB_URI || process.env.MONGODB_URI;
 
 // Collections to migrate
 const COLLECTIONS = [
@@ -21,6 +22,11 @@ const COLLECTIONS = [
 ];
 
 async function migrateData() {
+  if (!ATLAS_URI) {
+    console.error('❌ ATLAS_MONGODB_URI or MONGODB_URI environment variable is required.');
+    process.exit(1);
+  }
+
   console.log('🚀 Starting Data Migration to MongoDB Atlas...\n');
 
   try {

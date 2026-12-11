@@ -243,23 +243,10 @@ node seeders/adminSeeder.js
 node seeders/testUserSeeder.js
 ```
 
-## 🔐 Default Credentials
-
-### Test Accounts (Development Only)
-
-| Role | Email | Password |
-|------|-------|----------|
-| **Admin** | `admin@tasavur.com` | `Admin@123` |
-| **Founder** | `user@tasavur.com` | `User@123` |
-| **Mentor** | `mentor@tasavur.com` | `Mentor@123` |
-| **Investor** | `investor@tasavur.com` | `Investor@123` |
-
-> **Security Note:** 
-> - Change these default passwords after first login in production environments
-> - These credentials are for development and testing purposes only
-> - Never commit real credentials to version control
-> - Run `node seeders/adminSeeder.js` to create admin account
-> - Run `node seeders/testUserSeeder.js` to create test accounts
+> **Security Note:**
+> - Seeded development accounts are created locally by `node seeders/adminSeeder.js` and `node seeders/testUserSeeder.js`
+> - Never commit real credentials, database URIs, or `.env` files to version control
+> - Change any default development passwords before deploying to production
 
 ## 🔐 Environment Variables
 
@@ -271,8 +258,7 @@ NODE_ENV=development
 PORT=5000
 
 # MongoDB Atlas Connection
-MONGODB_URI=mongodb+srv://mdsharique23_db_user:<db_password>@databasetest.p1t2jwc.mongodb.net/business-incubator?retryWrites=true&w=majority&appName=DataBaseTest
-# Replace <db_password> with your actual MongoDB Atlas password
+MONGODB_URI=mongodb+srv://<db_username>:<db_password>@<cluster>.mongodb.net/business-incubator?retryWrites=true&w=majority
 # For local: mongodb://localhost:27017/business-incubator
 
 # JWT
